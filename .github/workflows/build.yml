@@ -7,6 +7,13 @@ name: Build
 
 on:
   workflow_dispatch:
+    inputs:
+      apk_run:
+        description: Only the emulator, with the test APK of this run (its number)
+        type: string
+      qt_log:
+        description: Qt's logging rules in the emulator, e.g. qt.qpa.*=true
+        type: string
   pull_request:
     paths-ignore: ['**.md', 'docs/**', 'vendor/**', 'scripts/**', '.claude/**', '.mcp.json']
   push:
@@ -15,9 +22,10 @@ on:
 
 permissions:
   contents: read
+  actions: read # Another run's APK.
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.ref }}-${{ inputs.apk_run }}
   cancel-in-progress: true
 
 env:
@@ -25,6 +33,7 @@ env:
 
 jobs:
   tests:
+    if: ${{ !inputs.apk_run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -93,6 +102,7 @@ jobs:
           path: shots
 
   apk:
+    if: ${{ !inputs.apk_run }}
     strategy:
       fail-fast: false
       matrix:
@@ -177,6 +187,7 @@ jobs:
 
   emulator:
     needs: apk
+    if: ${{ !cancelled() && (needs.apk.result == 'success' || inputs.apk_run) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -186,6 +197,8 @@ jobs:
         with:
           name: owl3d-android-test
           path: apk
+          run-id: ${{ inputs.apk_run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: KVM for the emulator
         run: |
@@ -199,6 +212,7 @@ jobs:
       - name: The app in Android 16
         env:
           IMAGE: system-images;android-36;google_apis;x86_64
+          QT_LOG: ${{ inputs.qt_log }}
         run: |
           sudo apt-get -o Acquire::Retries=5 update -qq
           sudo apt-get install -y --no-install-recommends imagemagick

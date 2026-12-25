@@ -6,6 +6,9 @@
 # Writes a picture of each step and logcat into <out>.
 #
 #   tools/emulator.sh <apk> <out>      ($IMAGE: the system image; needs KVM)
+#
+# $QT_LOG: Qt's logging rules for the app ("qt.qpa.*=true"), into logcat. When
+# a step fails, threads.txt and stacks.txt say where each thread of it stood.
 set -euo pipefail
 
 apk=$1
@@ -21,7 +24,24 @@ echo no | "$sdk/avdmanager" create avd -n owl3d -k "$IMAGE" -d pixel_6 --force >
 fail() {
   echo "::error::$1"
   tail -n 30 "$out/emulator.log"
+  diagnose || true
   exit 1
+}
+# Where the app stands: its threads, with their stacks (this image has root).
+diagnose() {
+  local pid
+  [ -n "${pkg:-}" ] || return 0
+  pid=$(timeout 20 adb shell pidof "$pkg" | tr -d '\r')
+  [ -n "$pid" ] || { echo "$pkg isn't running"; return 0; }
+  timeout 20 adb root > /dev/null
+  timeout 60 adb wait-for-device
+  timeout 60 adb shell "cd /proc/$pid/task && for t in *; do
+    echo \"\$t \$(cat \$t/comm) | \$(sed 's/.*) //' \$t/stat | cut -d' ' -f1,12,13) | \$(cat \$t/wchan)\"; done" \
+    > "$out/threads.txt"
+  timeout 120 adb shell debuggerd -b "$pid" > "$out/stacks.txt" 2>&1
+  timeout 60 adb shell debuggerd -j "$pid" > "$out/stacks-java.txt" 2>&1
+  echo "the app's threads (state, user and system time, where it waits):"
+  cat "$out/threads.txt"
 }
 
 "$ANDROID_HOME/emulator/emulator" -avd owl3d -memory 6144 -no-window \
@@ -48,7 +68,8 @@ adb install -r "$apk"
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
 adb logcat -v time > "$out/logcat.txt" 2>&1 &
-adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null
+adb shell am start -n "$pkg/org.qtproject.qt.android.bindings.QtActivity" \
+  ${QT_LOG:+--es extraenvvars_QT_LOGGING_RULES "'$QT_LOG'"}
 
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
 # Where the button of that name is, by Android's own tree of the screen.
