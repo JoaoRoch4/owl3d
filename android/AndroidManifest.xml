@@ -23,9 +23,9 @@
              makes the activity again for a change that isn't here, and if it
              does before the first layout, Qt never calls main(): it does so
              only where it loaded the libraries, in the activity that is gone.
-             The app stayed a blank screen in 2 of its first 5 starts
-             (2026-12-25), when an overlay of the system's changed the
-             assetsPaths. -->
+             In the emulator, with an overlay of the system's changing the
+             assetsPaths meanwhile, 4 starts in 12 stayed blank without
+             these, and none in 16 with them (2026-12-25). -->
         <activity
             android:name="org.qtproject.qt.android.bindings.QtActivity"
             android:configChanges="orientation|uiMode|screenLayout|screenSize|smallestScreenSize|layoutDirection|locale|fontScale|keyboard|keyboardHidden|navigation|mcc|mnc|density|touchscreen|colorMode|grammaticalGender|fontWeightAdjustment|assetsPaths"
