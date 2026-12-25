@@ -92,7 +92,8 @@ tools=("$ANDROID_HOME"/build-tools/*/)
 pkg=$("${tools[-1]}aapt2" dump packagename "$apk")
 adb root > /dev/null
 adb wait-for-device
-bars=(threebutton gestural)
+# Android starts with the gestures: the first change is to the three buttons.
+bars=(gestural threebutton)
 for n in $(seq 1 "${STARTS:-4}"); do
   adb uninstall "$pkg" > /dev/null 2>&1 || true
   adb install "$apk" > /dev/null
@@ -100,12 +101,13 @@ for n in $(seq 1 "${STARTS:-4}"); do
   # The moment that matters is short, and not the same on each start.
   after=0.$((n % 9 + 1))
   adb shell "am start -n $pkg/org.qtproject.qt.android.bindings.QtActivity; sleep $after;
-    cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.${bars[n % 2]}" > /dev/null
+    cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.${bars[n % 2]}" > /dev/null ||
+    echo "::warning::start $n: the overlay didn't change"
   began=$(date +%s%N)
   shown=
   for look in $(seq 1 80); do
     # Each time: Qt starts its process again for an activity it gets later on.
-    pid=$(adb shell pidof "$pkg" | tr -d '\r')
+    pid=$(adb shell pidof "$pkg" | tr -d '\r') || true
     # Its window asks for the whole screen as it shows.
     if [ -n "$pid" ] && adb logcat -d --pid "$pid" | grep -q 'Setting requestedVisibleTypes'; then shown=1; break; fi
     case $look in
