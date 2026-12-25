@@ -9,6 +9,8 @@
 #
 # $QT_LOG: Qt's logging rules for the app ("qt.qpa.*=true"), into logcat. When
 # a step fails, threads.txt and stacks.txt say where each thread of it stood.
+# $STARTS: only opens the app so many times, newly installed each time, and
+# says how long its window took (starts.txt), with its threads meanwhile.
 set -euo pipefail
 
 apk=$1
@@ -27,6 +29,12 @@ fail() {
   diagnose || true
   exit 1
 }
+# threads <pid>: each one's name, state, user and system time, and where it
+# waits in the kernel.
+threads() {
+  timeout 60 adb shell "cd /proc/$1/task && for t in *; do
+    echo \"\$t \$(cat \$t/comm) | \$(sed 's/.*) //' \$t/stat | cut -d' ' -f1,12,13) | \$(cat \$t/wchan)\"; done"
+}
 # Where the app stands: its threads, with their stacks (this image has root).
 diagnose() {
   local pid
@@ -35,9 +43,7 @@ diagnose() {
   [ -n "$pid" ] || { echo "$pkg isn't running"; return 0; }
   timeout 20 adb root > /dev/null
   timeout 60 adb wait-for-device
-  timeout 60 adb shell "cd /proc/$pid/task && for t in *; do
-    echo \"\$t \$(cat \$t/comm) | \$(sed 's/.*) //' \$t/stat | cut -d' ' -f1,12,13) | \$(cat \$t/wchan)\"; done" \
-    > "$out/threads.txt"
+  threads "$pid" > "$out/threads.txt"
   timeout 120 adb shell debuggerd -b "$pid" > "$out/stacks.txt" 2>&1
   timeout 60 adb shell debuggerd -j "$pid" > "$out/stacks-java.txt" 2>&1
   echo "the app's threads (state, user and system time, where it waits):"
@@ -63,6 +69,35 @@ done
 
 tools=("$ANDROID_HOME"/build-tools/*/)
 pkg=$("${tools[-1]}aapt2" dump packagename "$apk")
+# How long the window takes, when the app was never opened before.
+if [ -n "${STARTS:-}" ]; then
+  adb root > /dev/null
+  adb wait-for-device
+  for n in $(seq 1 "$STARTS"); do
+    adb uninstall "$pkg" > /dev/null 2>&1 || true
+    adb install "$apk" > /dev/null
+    adb logcat -c
+    adb shell am start -W -n "$pkg/org.qtproject.qt.android.bindings.QtActivity" > /dev/null
+    pid=$(adb shell pidof "$pkg" | tr -d '\r')
+    began=$(date +%s%N)
+    shown=
+    for look in $(seq 1 80); do
+      # Its window asks for the whole screen as it shows.
+      if adb logcat -d --pid "$pid" | grep -q 'Setting requestedVisibleTypes'; then shown=1; break; fi
+      case $look in
+        6 | 16 | 76)
+          threads "$pid" > "$out/start$n-threads$look.txt" || true
+          timeout 60 adb shell debuggerd -b "$pid" > "$out/start$n-stacks$look.txt" 2>&1 || true ;;
+      esac
+      sleep 0.5
+    done
+    echo "start $n: $([ -n "$shown" ] && echo shown || echo 'NO WINDOW') after $((($(date +%s%N) - began) / 1000000)) ms, load $(adb shell cat /proc/loadavg | cut -d' ' -f1)" | tee -a "$out/starts.txt"
+    adb logcat -d --pid "$pid" > "$out/start$n-logcat.txt"
+    adb shell am force-stop "$pkg"
+  done
+  ! grep -q 'NO WINDOW' "$out/starts.txt" || exit 1
+  exit
+fi
 adb install -r "$apk"
 # Its own tip over a full screen would cover the app.
 adb shell settings put secure immersive_mode_confirmations confirmed
