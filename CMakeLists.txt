@@ -79,7 +79,8 @@ if(ANDROID)
     if(OWL3D_TEST_KEY)
         string(APPEND owl3d_package ".debug")
         string(APPEND owl3d_name " (debug)")
-        set_target_properties(owl3d PROPERTIES QT_ANDROID_DEPLOYMENT_TYPE DEBUG)
+        # Gradle's debug kind, which signs. A variable: Qt reads no property.
+        set(QT_ANDROID_DEPLOYMENT_TYPE DEBUG)
     endif()
     string(REGEX REPLACE "^android-" "" owl3d_min_sdk "${ANDROID_PLATFORM}")
     set_target_properties(owl3d PROPERTIES

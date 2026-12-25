@@ -150,8 +150,8 @@ jobs:
           cmake --preset ${{ matrix.preset }} -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build --preset ${{ matrix.preset }}
 
-      # Named after the version, and checked: the right package, and code of
-      # the phone's kind.
+      # Named after the version, and checked: the right package, code of the
+      # phone's kind, and a signature where there must be one.
       - name: The APK
         run: |
           mkdir out
@@ -163,6 +163,10 @@ jobs:
           tools="$ANDROID_HOME/build-tools/37.0.0"
           "$tools/aapt2" dump badging "out/$name" | grep -E '^(package|application-label:|native-code|minSdk|targetSdk)'
           unzip -l "out/$name" | grep -q 'lib/arm64-v8a/libowl3d' || { echo '::error::no libowl3d in it'; exit 1; }
+          # The test's is signed, or no device takes it; the other waits for its key.
+          signed=$("$tools/apksigner" verify "out/$name" >/dev/null 2>&1 && echo yes || echo no)
+          want=$([ "${{ matrix.preset }}" = android ] && echo no || echo yes)
+          [ "$signed" = "$want" ] || { echo "::error::signed: $signed, expected $want"; exit 1; }
           ls -la out
 
       - uses: actions/upload-artifact@v7
