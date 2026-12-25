@@ -9,8 +9,12 @@
 #
 # $QT_LOG: Qt's logging rules for the app ("qt.qpa.*=true"), into logcat. When
 # a step fails, threads.txt and stacks.txt say where each thread of it stood.
-# $STARTS: only opens the app so many times, newly installed each time, and
-# says how long its window took (starts.txt), with its threads meanwhile.
+#
+# First it opens the app 4 times, newly installed each time, and changes one of
+# the system's overlays meanwhile: what made Android replace the activity and
+# left the app blank (AndroidManifest.xml). starts.txt says how long each
+# window took; one that never comes leaves the app's threads. $STARTS: only
+# this, so many times.
 set -euo pipefail
 
 apk=$1
@@ -86,35 +90,37 @@ fi
 
 tools=("$ANDROID_HOME"/build-tools/*/)
 pkg=$("${tools[-1]}aapt2" dump packagename "$apk")
-# How long the window takes, when the app was never opened before.
-if [ -n "${STARTS:-}" ]; then
-  adb root > /dev/null
-  adb wait-for-device
-  for n in $(seq 1 "$STARTS"); do
-    adb uninstall "$pkg" > /dev/null 2>&1 || true
-    adb install "$apk" > /dev/null
-    adb logcat -c
-    adb shell am start -W -n "$pkg/org.qtproject.qt.android.bindings.QtActivity" > /dev/null
+adb root > /dev/null
+adb wait-for-device
+bars=(threebutton gestural)
+for n in $(seq 1 "${STARTS:-4}"); do
+  adb uninstall "$pkg" > /dev/null 2>&1 || true
+  adb install "$apk" > /dev/null
+  adb logcat -c
+  # The moment that matters is short, and not the same on each start.
+  after=0.$((n % 9 + 1))
+  adb shell "am start -n $pkg/org.qtproject.qt.android.bindings.QtActivity; sleep $after;
+    cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.${bars[n % 2]}" > /dev/null
+  began=$(date +%s%N)
+  shown=
+  for look in $(seq 1 80); do
+    # Each time: Qt starts its process again for an activity it gets later on.
     pid=$(adb shell pidof "$pkg" | tr -d '\r')
-    began=$(date +%s%N)
-    shown=
-    for look in $(seq 1 80); do
-      # Its window asks for the whole screen as it shows.
-      if adb logcat -d --pid "$pid" | grep -q 'Setting requestedVisibleTypes'; then shown=1; break; fi
-      case $look in
-        6 | 16 | 76)
-          threads "$pid" > "$out/start$n-threads$look.txt" || true
-          timeout 60 adb shell debuggerd -b "$pid" > "$out/start$n-stacks$look.txt" 2>&1 || true ;;
-      esac
-      sleep 0.5
-    done
-    echo "start $n: $([ -n "$shown" ] && echo shown || echo 'NO WINDOW') after $((($(date +%s%N) - began) / 1000000)) ms, load $(adb shell cat /proc/loadavg | cut -d' ' -f1)" | tee -a "$out/starts.txt"
-    adb logcat -d --pid "$pid" > "$out/start$n-logcat.txt"
-    adb shell am force-stop "$pkg"
+    # Its window asks for the whole screen as it shows.
+    if [ -n "$pid" ] && adb logcat -d --pid "$pid" | grep -q 'Setting requestedVisibleTypes'; then shown=1; break; fi
+    case $look in
+      6 | 16 | 76)
+        threads "$pid" > "$out/start$n-threads$look.txt" || true
+        timeout 60 adb shell debuggerd -b "$pid" > "$out/start$n-stacks$look.txt" 2>&1 || true ;;
+    esac
+    sleep 0.5
   done
-  ! grep -q 'NO WINDOW' "$out/starts.txt" || exit 1
-  exit
-fi
+  echo "start $n, overlay after $after s: $([ -n "$shown" ] && echo shown || echo 'NO WINDOW') after $((($(date +%s%N) - began) / 1000000)) ms, activity replaced $(adb logcat -d -b system,main | grep -c "finishDrawing of relaunch.*$pkg") times, load $(adb shell cat /proc/loadavg | cut -d' ' -f1)" | tee -a "$out/starts.txt"
+  adb logcat -d ${pid:+--pid "$pid"} > "$out/start$n-logcat.txt"
+  adb shell am force-stop "$pkg"
+done
+! grep -q 'NO WINDOW' "$out/starts.txt" || { echo "::error::the app started without a window"; exit 1; }
+[ -z "${STARTS:-}" ] || exit 0
 adb install -r "$apk"
 # Its own tip over a full screen would cover the app.
 adb shell settings put secure immersive_mode_confirmations confirmed
