@@ -22,8 +22,12 @@ import hashlib
 import shutil
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
+from http.client import HTTPException
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -65,9 +69,33 @@ TARGETS = {
 }
 
 
+# Seconds before each new try. download.qt.io sometimes takes over a minute to
+# answer, and one silence used to throw a whole build away (2026-12-25).
+WAITS = (5, 20, 60)
+
+
+def patiently[T](what: str, attempt: Callable[[], T]) -> T:
+    """attempt(), again after each of WAITS when the network fails it.
+
+    A 4xx is an answer, not a failure: a wrong address stays wrong.
+    """
+    for wait in WAITS:
+        try:
+            return attempt()
+        except (OSError, HTTPException) as error:
+            if isinstance(error, urllib.error.HTTPError) and error.code < 500 and error.code != 429:
+                raise
+            print(f"qt-download: {what}: {error!r}; again in {wait} s", flush=True)
+            time.sleep(wait)
+    return attempt()
+
+
 def read_url(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=60) as response:
-        return response.read()
+    def read() -> bytes:
+        with urllib.request.urlopen(url, timeout=60) as response:
+            return response.read()
+
+    return patiently(url, read)
 
 
 def archives(version: str, target: Target, addons: tuple[str, ...]) -> list[str]:
@@ -107,14 +135,19 @@ def download(url: str, local: Path) -> None:
         return
     local.parent.mkdir(parents=True, exist_ok=True)
     partial = local.with_name(local.name + ".part")
-    digest = hashlib.sha1()
-    with urllib.request.urlopen(url, timeout=120) as response, partial.open("wb") as out:
-        while chunk := response.read(1 << 20):
-            digest.update(chunk)
-            out.write(chunk)
-    if digest.hexdigest() != want:
-        partial.unlink()
-        sys.exit(f"qt-download: {url}: SHA-1 {digest.hexdigest()}, expected {want}")
+
+    def fetch() -> None:
+        digest = hashlib.sha1()
+        with urllib.request.urlopen(url, timeout=120) as response, partial.open("wb") as out:
+            while chunk := response.read(1 << 20):
+                digest.update(chunk)
+                out.write(chunk)
+        # A connection cut halfway ends the loop above without an error.
+        if digest.hexdigest() != want:
+            partial.unlink()
+            raise OSError(f"SHA-1 {digest.hexdigest()}, expected {want}")
+
+    patiently(url, fetch)
     partial.replace(local)
 
 
