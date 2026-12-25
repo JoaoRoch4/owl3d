@@ -23,3 +23,7 @@ Fale português com o usuário. Código e comentários em inglês; commits em po
 ## A nuvem (`.github/workflows/build.yml`)
 
 Em todo push na `main` que mexe no app, em todo PR, ou à mão: os testes num Xvfb (as imagens no artifact `shots`), os dois APKs, e o de teste num emulador do Android 16 (`tools/emulator.sh`, artifact `emulator`).
+
+## O MCP hello3d
+
+Uma cena 3D que o Claude controla numa sessão na nuvem e mostra por screenshots (`.mcp.json`, código de terceiros em `vendor/`). O fluxo, e o que fazer quando as ferramentas não aparecem: `scripts/hello3d.md`.
