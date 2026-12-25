@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: BSD-3-Clause
+
+# The APKs, made by ./buildApk.py, the one a phone or a computer runs (the
+# user, 2026-12-25: "um action que monta o apk no gh"). By hand: Actions >
+# Build APK > Run workflow, or `./buildApk.py -g`, which also signs and
+# installs it. The Build workflow calls it on each push.
+#
+# owl3d-android: unsigned, for the owner's release key, which stays with them.
+# owl3d-android-test: signed with this runner's debug key, installs as it is.
+name: Build APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: Which one (release, com.rocha.owl3d; debug, com.rocha.owl3d.debug)
+        type: choice
+        options: [both, release, debug]
+        default: both
+  workflow_call:
+
+permissions:
+  contents: read
+
+# The workflow's name: a build by hand and a push's don't stop each other.
+concurrency:
+  group: apk-${{ github.workflow }}-${{ github.ref }}-${{ inputs.variant }}
+  cancel-in-progress: true
+
+env:
+  QT_VERSION: '6.12.1'
+  NDK_VERSION: '30.0.16248370'
+
+jobs:
+  apk:
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: ${{ fromJSON(inputs.variant == 'release' && '["android"]' || inputs.variant == 'debug' && '["android-test"]' || '["android", "android-test"]') }}
+    name: apk (${{ matrix.preset }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # The newest the runner has: it only runs Gradle, and one less download
+      # can't fail (Adoptium answered 403 on the first run, 2026-12-25).
+      - name: Java
+        run: |
+          home=${JAVA_HOME_25_X64:-$JAVA_HOME_21_X64}
+          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
+          "$home/bin/java" -version
+
+      - name: Ninja, ccache and the Android SDK
+        run: |
+          sudo rm -f /var/lib/man-db/auto-update
+          sudo apt-get -o Acquire::Retries=5 update -qq
+          sudo apt-get install -y --no-install-recommends ninja-build ccache 7zip \
+            libgl1-mesa-dev libxkbcommon-dev libgles-dev libegl-dev
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdk" --licenses >/dev/null || true
+          "$sdk" "platforms;android-37.2" "build-tools;37.0.0" "ndk;$NDK_VERSION" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Qt's cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/Qt
+          key: qt-android-${{ env.QT_VERSION }}-${{ hashFiles('.github/qt-download.py') }}
+
+      - name: Qt ${{ env.QT_VERSION }}, the phone's and the build's
+        run: |
+          .github/qt-download.py "$QT_VERSION" "$RUNNER_TEMP/Qt" desktop --addons qtshadertools
+          .github/qt-download.py "$QT_VERSION" "$RUNNER_TEMP/Qt" android --addons qtshadertools
+          echo "QT_HOST=$RUNNER_TEMP/Qt/$QT_VERSION/gcc_64" >> "$GITHUB_ENV"
+          echo "QT_ANDROID=$RUNNER_TEMP/Qt/$QT_VERSION/android_arm64_v8a" >> "$GITHUB_ENV"
+
+      - name: ccache's cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ matrix.preset }}-${{ github.run_id }}
+          restore-keys: ccache-${{ matrix.preset }}-
+
+      # What Gradle downloads: the Maven repositories refuse a runner that asks
+      # too much ("429 Too Many Requests"); buildApk.py waits and asks again.
+      - name: Gradle's cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/build.gradle', 'android/gradle/**') }}
+
+      # It checks the package, the version, the code and the signature.
+      - name: ./buildApk.py
+        run: |
+          ./buildApk.py --list
+          ./buildApk.py --no-install ${{ matrix.preset == 'android-test' && '--debug' || '' }}
+          ls -la apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: owl3d-${{ matrix.preset }}
+          path: apk/*.apk
+          if-no-files-found: error

@@ -20,9 +20,17 @@ Fale português com o usuário. Código e comentários em inglês; commits em po
 - **Vidro sobre a cena: `backdrop: null`.** O desfoque a desenharia duas vezes por quadro.
 - Os avisos "QML import could not be resolved" do empacotamento são dos módulos que já estão dentro do app, e dos exemplos das bibliotecas em `build/`.
 
-## A nuvem (`.github/workflows/build.yml`)
+## O APK: `./buildApk.py`
 
-Em todo push na `main` que mexe no app, em todo PR, ou à mão: os testes num Xvfb (as imagens no artifact `shots`), os dois APKs, e o de teste num emulador do Android 16 (`tools/emulator.sh`, artifact `emulator`).
+Compila, assina, instala e abre (as opções: `README.md`). **A nuvem roda este mesmo arquivo:** mudou como o APK é feito, mude nele, não no workflow. No celular, um agente chama `native python3 buildApk.py …`, ou só `./buildApk.py …` do container, que ele passa para o Termux sozinho.
+
+- Os testes dele usam ferramentas falsas: `python3 tests/test_build_apk.py`. O pyright estrito (`pyright`) não pode dar erro.
+- Nunca desinstala o app e nunca assina o release com outra chave.
+
+## A nuvem
+
+- **`build-apk.yml` (Build APK):** só os APKs, à mão ou pelo `./buildApk.py -g`.
+- **`build.yml` (Build):** em todo push na `main` que mexe no app, em todo PR, ou à mão. Os testes num Xvfb (as imagens no artifact `shots`), os dois APKs (chamando o Build APK) e o de teste num emulador do Android 16 (`tools/emulator.sh`, artifact `emulator`). Para depurar no emulador sem compilar: `apk_run` (o APK de outra execução), `qt_log` e `starts` (abre o app várias vezes e mede).
 
 ## O MCP hello3d
 

@@ -9,12 +9,31 @@ Um cubo de vidro ou de pedra sob uma chuva de confete, na luz de um lugar de ver
 
 ## Instalar
 
-Os APKs saem do workflow **Build** ([Actions](https://github.com/JoaoRoch4/owl3d/actions/workflows/build.yml)), em *Artifacts*:
+No celular, a partir do Termux ou do container Fedora:
+
+```sh
+./buildApk.py        # compila aqui, assina, instala e abre
+./buildApk.py -g     # o mesmo, mas quem compila é a nuvem
+```
+
+| Opção | O que faz |
+|---|---|
+| `-D` | O app de teste, `com.rocha.owl3d.debug`, ao lado do outro |
+| `-g` | Usa o APK que a nuvem fez deste commit, ou pede um e espera |
+| `-n` | Só o APK, em `apk/`, sem instalar |
+| `-c` | Recomeça a pasta de build |
+| `-C` | Confere o QML antes (qmllint) |
+| `-j N` | Quantos compiladores ao mesmo tempo (3 no celular) |
+| `-l` | Mostra o que a máquina tem e o que falta |
+
+As letras se juntam: `./buildApk.py -Dg`. Ele assina com `~/.android/release.keystore` (a senha em `release.pass`, ao lado); sem essa chave, o APK sai como `-unsigned`. Nunca desinstala nada: se o app instalado tem outra chave, ele avisa e para. O log de cada execução fica em `logs/`.
+
+**Só pelo GitHub:** [Actions → Build APK](https://github.com/JoaoRoch4/owl3d/actions/workflows/build-apk.yml) → *Run workflow*. O APK sai em *Artifacts*:
 
 | Artifact | O que é |
 |---|---|
-| `owl3d-android-test` | Assinado com a chave de debug do runner: instala direto, como `com.rocha.owl3d.debug`. Essa chave muda a cada execução, então desinstale o teste anterior antes de instalar outro. |
-| `owl3d-android` | Sem assinatura. No Termux, `tools/install.sh` baixa o mais novo, assina com a chave de release e instala. |
+| `owl3d-android-test` | Assinado com a chave de debug do runner: instala direto. Essa chave muda a cada execução, então o `-Dg` assina de novo com a sua. |
+| `owl3d-android` | Sem assinatura: a chave de release não sai do seu celular. |
 
 ## Compilar
 
@@ -25,10 +44,11 @@ Precisa do CMake 3.28, do Ninja, do clang 23 (ou GCC 14) e do Qt 6.12.1. As bibl
 export QT_HOST=/opt/Qt/6.12.1/gcc_64
 cmake --preset desktop && cmake --build --preset desktop && ctest --preset desktop
 
-# O APK (android: sem assinatura; android-test: com a chave de debug)
-export QT_ANDROID=/opt/Qt/6.12.1/android_arm64_v8a ANDROID_HOME=… ANDROID_NDK_HOME=…
-cmake --preset android-test && cmake --build --preset android-test
+# O APK de teste, sem instalar
+./buildApk.py -Dn
 ```
+
+O `buildApk.py` acha o Qt em `~/Qt` ou `/opt/Qt` e o SDK em `~/android-sdk`, `~/Android/Sdk` ou `/opt/android-sdk`; em outro lugar, `$QT_HOST`, `$QT_ANDROID`, `$ANDROID_HOME` e `$ANDROID_NDK_HOME` dizem onde.
 
 O `.github/qt-download.py` baixa o Qt sem conta: `.github/qt-download.py 6.12.1 /opt/Qt desktop --addons qtshadertools` (e `android`).
 

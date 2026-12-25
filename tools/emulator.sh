@@ -50,22 +50,39 @@ diagnose() {
   cat "$out/threads.txt"
 }
 
-"$ANDROID_HOME/emulator/emulator" -avd owl3d -memory 6144 -no-window \
-  -gpu lavapipe -feature GuestAngle -noaudio -no-boot-anim -no-snapshot \
-  -camera-back none > "$out/emulator.log" 2>&1 &
-emulator=$!
+emulator=
 trap 'kill "$emulator" 2> /dev/null || true' EXIT
-timeout 300 adb wait-for-device || fail 'no device in 5 min'
-for _ in $(seq 1 120); do
-  [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
-  kill -0 "$emulator" 2> /dev/null || fail 'the emulator ended'
-  sleep 5
-done
-# Android's first minutes are its busiest: until its load settles, or 3 min.
-for _ in $(seq 1 36); do
-  [ "$(adb shell cat /proc/loadavg | cut -d. -f1)" -lt 4 ] && break
-  sleep 5
-done
+# On, and past Android's first minutes, its busiest: until its load settles,
+# or 3 min. Fails if the emulator ends meanwhile.
+boot() {
+  local load
+  "$ANDROID_HOME/emulator/emulator" -avd owl3d -memory 6144 -no-window \
+    -gpu lavapipe -feature GuestAngle -noaudio -no-boot-anim -no-snapshot \
+    -camera-back none > "$out/emulator.log" 2>&1 &
+  emulator=$!
+  timeout 300 adb wait-for-device || return 1
+  for _ in $(seq 1 120); do
+    kill -0 "$emulator" 2> /dev/null || return 1
+    [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+    sleep 5
+  done
+  for _ in $(seq 1 36); do
+    kill -0 "$emulator" 2> /dev/null || return 1
+    load=$(adb shell cat /proc/loadavg 2> /dev/null | cut -d. -f1)
+    [ "${load:-99}" -lt 4 ] && return 0
+    sleep 5
+  done
+  adb get-state > /dev/null
+}
+# The emulator itself sometimes ends as it boots, before the app is even
+# there (run 51739896779): once more, then it is an error.
+if ! boot; then
+  echo "::warning::the emulator ended while booting: once more"
+  tail -n 5 "$out/emulator.log"
+  kill "$emulator" 2> /dev/null || true
+  wait "$emulator" 2> /dev/null || true
+  boot || fail 'the emulator ended twice while booting'
+fi
 
 tools=("$ANDROID_HOME"/build-tools/*/)
 pkg=$("${tools[-1]}aapt2" dump packagename "$apk")

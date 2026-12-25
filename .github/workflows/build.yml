@@ -65,6 +65,9 @@ jobs:
           echo "CC=clang-$LLVM" >> "$GITHUB_ENV"
           echo "CXX=clang++-$LLVM" >> "$GITHUB_ENV"
 
+      - name: buildApk.py, against fake tools
+        run: python3 tests/test_build_apk.py
+
       - name: Qt's cache
         uses: actions/cache@v6
         with:
@@ -106,104 +109,7 @@ jobs:
 
   apk:
     if: ${{ !inputs.apk_run }}
-    strategy:
-      fail-fast: false
-      matrix:
-        # android: unsigned, for the owner's release key (tools/install.sh).
-        # android-test: signed with the runner's debug key, installs as it is.
-        preset: [android, android-test]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      NDK_VERSION: '30.0.16248370'
-    steps:
-      - uses: actions/checkout@v7
-
-      # The newest the runner has: it only runs Gradle, and one less download
-      # can't fail (Adoptium answered 403 on the first run, 2026-12-25).
-      - name: Java
-        run: |
-          home=${JAVA_HOME_25_X64:-$JAVA_HOME_21_X64}
-          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
-          "$home/bin/java" -version
-
-      - name: Ninja, ccache and the Android SDK
-        run: |
-          sudo rm -f /var/lib/man-db/auto-update
-          sudo apt-get -o Acquire::Retries=5 update -qq
-          sudo apt-get install -y --no-install-recommends ninja-build ccache 7zip \
-            libgl1-mesa-dev libxkbcommon-dev libgles-dev libegl-dev
-          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdk" --licenses >/dev/null || true
-          "$sdk" "platforms;android-37.2" "build-tools;37.0.0" "ndk;$NDK_VERSION" >/dev/null
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-
-      - name: Qt's cache
-        uses: actions/cache@v6
-        with:
-          path: ${{ runner.temp }}/Qt
-          key: qt-android-${{ env.QT_VERSION }}-${{ hashFiles('.github/qt-download.py') }}
-
-      - name: Qt ${{ env.QT_VERSION }}, the phone's and the build's
-        run: |
-          .github/qt-download.py "$QT_VERSION" "$RUNNER_TEMP/Qt" desktop --addons qtshadertools
-          .github/qt-download.py "$QT_VERSION" "$RUNNER_TEMP/Qt" android --addons qtshadertools
-          echo "QT_HOST=$RUNNER_TEMP/Qt/$QT_VERSION/gcc_64" >> "$GITHUB_ENV"
-          echo "QT_ANDROID=$RUNNER_TEMP/Qt/$QT_VERSION/android_arm64_v8a" >> "$GITHUB_ENV"
-
-      - name: ccache's cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ccache
-          key: ccache-${{ matrix.preset }}-${{ github.run_id }}
-          restore-keys: ccache-${{ matrix.preset }}-
-
-      # What Gradle downloads: the Maven repositories refuse a runner that asks
-      # too much ("429 Too Many Requests").
-      - name: Gradle's cache
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.gradle/caches/modules-2
-            ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('android/build.gradle', 'android/gradle/**') }}
-
-      - name: Build
-        run: |
-          set -o pipefail
-          cmake --preset ${{ matrix.preset }} -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
-          # Only that refusal is worth another try: any other error stays.
-          for wait in 60 180 stop; do
-            cmake --build --preset ${{ matrix.preset }} 2>&1 | tee build.log && break
-            if [ "$wait" = stop ] || ! grep -q 'status code 429' build.log; then exit 1; fi
-            echo "::warning::Maven refused the runner (429): again in $wait s"
-            sleep "$wait"
-          done
-
-      # Named after the version, and checked: the right package, code of the
-      # phone's kind, and a signature where there must be one.
-      - name: The APK
-        run: |
-          mkdir out
-          version=$(head -n 1 VERSION)
-          built=$(find "build/${{ matrix.preset }}/android-build" -path '*outputs/apk*' -name '*.apk')
-          [ "$(wc -l <<< "$built")" = 1 ] || { echo "::error::expected one APK: $built"; exit 1; }
-          name=owl3d-$version$([ "${{ matrix.preset }}" = android ] && echo -unsigned || echo -test).apk
-          cp "$built" "out/$name"
-          tools="$ANDROID_HOME/build-tools/37.0.0"
-          "$tools/aapt2" dump badging "out/$name" | grep -E '^(package|application-label:|native-code|minSdk|targetSdk)'
-          unzip -l "out/$name" | grep -q 'lib/arm64-v8a/libowl3d' || { echo '::error::no libowl3d in it'; exit 1; }
-          # The test's is signed, or no device takes it; the other waits for its key.
-          signed=$("$tools/apksigner" verify "out/$name" >/dev/null 2>&1 && echo yes || echo no)
-          want=$([ "${{ matrix.preset }}" = android ] && echo no || echo yes)
-          [ "$signed" = "$want" ] || { echo "::error::signed: $signed, expected $want"; exit 1; }
-          ls -la out
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: owl3d-${{ matrix.preset }}
-          path: out/*.apk
-          if-no-files-found: error
+    uses: ./.github/workflows/build-apk.yml
 
   emulator:
     needs: apk
