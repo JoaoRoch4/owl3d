@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A glass cube under confetti, inside the 66 dp every launcher shows. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#c9beff" android:pathData="M54,33 L74.8,45 L54,57 L33.2,45 Z" />
+    <path android:fillColor="#8270e8" android:pathData="M33.2,45 L54,57 L54,81 L33.2,69 Z" />
+    <path android:fillColor="#4d3fb0" android:pathData="M74.8,45 L54,57 L54,81 L74.8,69 Z" />
+    <path android:fillColor="#40ffffff" android:pathData="M37,51.5 L50,59 L50,66 L37,58.5 Z" />
+    <path android:strokeColor="#e9e4ff" android:strokeWidth="1.4" android:strokeLineJoin="round"
+        android:pathData="M54,33 L74.8,45 L74.8,69 L54,81 L33.2,69 L33.2,45 Z M33.2,45 L54,57 L74.8,45 M54,57 L54,81" />
+    <path android:fillColor="#ff7ac8" android:pathData="M37,30 l5,-2.4 l1.6,3.4 l-5,2.4 Z" />
+    <path android:fillColor="#ffd166" android:pathData="M66,26.5 l4.4,2.6 l-2,3.2 l-4.4,-2.6 Z" />
+    <path android:fillColor="#5ee6d8" android:pathData="M51,23.4 l4.6,1 l-0.9,3.6 l-4.6,-1 Z" />
+</vector>

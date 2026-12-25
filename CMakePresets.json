@@ -1,0 +1,44 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 28 },
+  "configurePresets": [
+    {
+      "name": "desktop",
+      "displayName": "This machine, with the tests (QT_HOST: the desktop Qt)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_PREFIX_PATH": "$env{QT_HOST}"
+      }
+    },
+    {
+      "name": "android",
+      "displayName": "The APK, unsigned (QT_ANDROID, QT_HOST, ANDROID_HOME, ANDROID_NDK_HOME)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "toolchainFile": "$env{QT_ANDROID}/lib/cmake/Qt6/qt.toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "QT_HOST_PATH": "$env{QT_HOST}",
+        "ANDROID_SDK_ROOT": "$env{ANDROID_HOME}",
+        "ANDROID_NDK_ROOT": "$env{ANDROID_NDK_HOME}",
+        "ANDROID_PLATFORM": "android-28"
+      }
+    },
+    {
+      "name": "android-test",
+      "displayName": "The APK that installs as it is, beside the other (com.rocha.owl3d.debug)",
+      "inherits": "android",
+      "cacheVariables": { "OWL3D_TEST_KEY": "ON" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "desktop", "configurePreset": "desktop" },
+    { "name": "android", "configurePreset": "android", "targets": ["apk"] },
+    { "name": "android-test", "configurePreset": "android-test", "targets": ["apk"] }
+  ],
+  "testPresets": [
+    { "name": "desktop", "configurePreset": "desktop", "output": { "outputOnFailure": true } }
+  ]
+}

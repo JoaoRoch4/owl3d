@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The cube's edges, for a launcher's themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#ffffff" android:strokeWidth="3.4" android:strokeLineJoin="round"
+        android:pathData="M54,33 L74.8,45 L74.8,69 L54,81 L33.2,69 L33.2,45 Z M33.2,45 L54,57 L74.8,45 M54,57 L54,81" />
+</vector>

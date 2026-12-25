@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls.Material
+import Owl.Controls
+import Owl.Style
+
+// The cube over the whole window: a finger turns it, two bring it nearer or
+// further, under falling confetti, in the light of a real place, by day or by
+// night. CubeView (C++) moves and draws it; this passes the fingers on. The
+// settings come over it; Back closes them, then leaves the app.
+BackScope {
+    id: root
+
+    canGoBack: settings.shown
+    onGoBack: settings.shown = false
+
+    CubeView {
+        id: cube
+
+        objectName: "cubeView"
+        anchors.fill: parent
+        Accessible.role: Accessible.Graphic
+        Accessible.name: cube.glass ? qsTr("A glass cube under falling confetti")
+                                    : qsTr("A stone cube under falling confetti")
+
+        // Time goes by while the cube is seen.
+        FrameAnimation {
+            running: cube.drawn && cube.ready && !settings.shown
+                     && Application.state !== Qt.ApplicationHidden
+                     && Application.state !== Qt.ApplicationSuspended
+            onTriggered: cube.advance(frameTime)
+        }
+
+        // The first finger stops the cube, before it moves.
+        PointHandler {
+            enabled: !settings.shown
+            onActiveChanged: {
+                if (active) {
+                    hint.opacity = 0
+                    cube.grab()
+                } else {
+                    cube.letGo()
+                }
+            }
+        }
+
+        DragHandler {
+            enabled: !settings.shown
+            target: null
+            maximumPointCount: 1
+            dragThreshold: 2
+            onTranslationChanged: function(delta: vector2d) { cube.turnBy(delta.x, delta.y) }
+        }
+
+        PinchHandler {
+            enabled: !settings.shown
+            target: null
+            onScaleChanged: function(delta: real) { cube.pinchBy(delta, 0) }
+            onRotationChanged: function(delta: real) { cube.pinchBy(1, delta) }
+            onTranslationChanged: function(delta: vector2d) { cube.turnBy(delta.x, delta.y) }
+        }
+
+        // A mouse's own way closer.
+        WheelHandler {
+            enabled: !settings.shown
+            onWheel: function(event: WheelEvent) {
+                cube.pinchBy(Math.pow(1.1, event.angleDelta.y / 120), 0)
+            }
+        }
+    }
+
+    Label {
+        objectName: "cubeBroken"
+        anchors.centerIn: parent
+        visible: !cube.drawn
+        width: parent.width - 64
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
+        text: qsTr("This needs OpenGL ES 3.1")
+        color: HintText.color
+        font: HintText.font
+    }
+
+    // Until the first touch.
+    Label {
+        id: hint
+
+        objectName: "cubeHint"
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 32 + parent.SafeArea.margins.bottom
+        visible: cube.drawn && !settings.shown && opacity > 0
+        text: qsTr("Drag to turn, pinch to come closer")
+        // Over a bright place too.
+        color: "white"
+        font: HintText.font
+        style: Text.Raised
+        styleColor: "#80121212"
+
+        Behavior on opacity {
+            NumberAnimation {
+                id: hintFade
+
+                readonly property BarAnim anim: BarAnim {}
+
+                duration: hintFade.anim.durationFor(false)
+            }
+        }
+    }
+
+    Row {
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.topMargin: 8 + parent.SafeArea.margins.top
+        anchors.leftMargin: 8 + parent.SafeArea.margins.left
+        spacing: 4
+        // Not under the settings: they would show through their glass.
+        visible: cube.drawn && !settings.shown
+
+        // The other place: by day or by night.
+        CircleButton {
+            objectName: "cubePlace"
+            source: Qt.resolvedUrl(cube.night ? "icons/sun.svg" : "icons/moon.svg")
+            tint: "white"
+            Accessible.name: cube.night ? qsTr("Day") : qsTr("Night")
+            onClicked: cube.night = !cube.night
+        }
+
+        // The other material: glass or stone.
+        CircleButton {
+            objectName: "cubeMaterial"
+            source: Qt.resolvedUrl(cube.glass ? "icons/cube.svg" : "icons/diamond.svg")
+            tint: "white"
+            Accessible.name: cube.glass ? qsTr("Stone") : qsTr("Glass")
+            onClicked: cube.glass = !cube.glass
+        }
+    }
+
+    CircleButton {
+        objectName: "cubeSettings"
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: 8 + parent.SafeArea.margins.top
+        anchors.rightMargin: 8 + parent.SafeArea.margins.right
+        visible: !settings.shown
+        source: Qt.resolvedUrl("icons/settings.svg")
+        tint: "white"
+        Accessible.name: qsTr("Settings")
+        onClicked: settings.shown = true
+    }
+
+    SettingsWindow {
+        id: settings
+
+        objectName: "settings"
+        anchors.fill: parent
+        driver: cube.driver
+    }
+}

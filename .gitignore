@@ -1,1 +1,10 @@
 node_modules/
+build/
+.cache/
+.qmlls.ini
+compile_commands.json
+CMakeUserPresets.json
+.#*
+\#*#
+__pycache__/
+/apk/

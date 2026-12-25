@@ -1,27 +1,29 @@
 # CLAUDE.md
 
-## O MCP hello3d (uma cena 3D que você controla e fotografa)
+Owl 3D (`com.rocha.owl3d`): a demo do OpenGL ES do OwlView como app próprio (o usuário, 2026-12-25: "cria um novo repo owl3d para criar um apk só pra isso"), e o primeiro app feito com o `Owl.Style` e o `Owl.Controls` da owl-stl ("para futuros apps como terminal e ide"). O que é, como compilar e as pastas: `README.md`.
 
-O usuário não alcança o localhost desta máquina: ele só vê o que você mandar como imagem. O fluxo:
+Fale português com o usuário. Código e comentários em inglês; commits em português.
 
-1. `get_browser_connection_url` dá a URL. Ela muda a cada processo do servidor.
-2. `node scripts/view.mjs open '<url>'` abre a página num Chrome sem tela e espera o `connected`.
-3. Use as ferramentas (`change_model_color`, `set_model_rotation` com `x`, `y` e `z`…).
-4. `node scripts/view.mjs shot <arquivo.png>` fotografa a mesma página, sem recarregar.
-5. Olhe a imagem e mostre-a ao usuário.
+## Regras
 
-No fim, `node scripts/view.mjs close`.
+- **Lógica em C++, QML só para a tela**, fortemente tipado: nada de `var`, funções anotadas. O qmllint tem de ficar limpo (`tools/qmllint_check.py`, que a nuvem roda).
+- **Janela, botão, menu ou cor genérica nova vai para a owl-stl**, não para cá. Guia: `src/external/qt/ui/README.md` de lá. Trazer uma versão nova é trocar o `OWL_COMMIT` em `cmake/owl.cmake`.
+- **O desenho existe em três lugares**: aqui, no OwlView (`src/presentation/demo/`) e, em Vulkan, no Upper-Level-Vulkan (`tests/examples/confetti_cube/`). `cubeworld` e `environment` são os mesmos arquivos nos três (aqui, só o namespace muda): uma correção num deles vai aos outros.
+- **Todo commit que muda o app sobe o patch do `VERSION`**: dele saem o `versionName` e o `versionCode`.
+- Texto novo: `qsTr` em inglês e a tradução em `i18n/owl3d_pt_BR.ts`.
+- **As chaves:** a de release fica no celular do usuário, nunca neste repositório nem na nuvem. O teste é outro pacote (`.debug`).
 
-**Se as ferramentas não aparecerem** (numa sessão com vários repositórios, o Claude Code não lê o `.mcp.json` de cada um), o plano B faz o mesmo pela linha de comando:
+## Pegadinhas
 
-```sh
-node scripts/hello3d-client.mjs serve     # em segundo plano, até o "ready"
-node scripts/hello3d-client.mjs tools
-node scripts/hello3d-client.mjs call change_model_color '{"color":"#ff3300"}'
-node scripts/hello3d-client.mjs stop
-```
+- **Shaders:** `310 es`, porque o emulador do Android só vai até o OpenGL ES 3.1. O `#version` é a primeira linha que o driver vê: a `vkg` tira os comentários `// vkg` de antes dele, que o ANGLE recusa.
+- **Sem buffer de profundidade:** `CubeWorld::order()` diz o que vem antes e depois do cubo.
+- **Vidro sobre a cena: `backdrop: null`.** O desfoque a desenharia duas vezes por quadro.
+- Os avisos "QML import could not be resolved" do empacotamento são dos módulos que já estão dentro do app, e dos exemplos das bibliotecas em `build/`.
 
-- **Mudou algo nos scripts ou em `vendor/`:** `node scripts/hello3d-client.mjs test <arquivo.png>` tem de terminar em `ALL PASSED`.
-- **"Port 3001 is already in use":** sobrou um servidor; ele não termina quando o stdin fecha. `pkill -f hello3dmcp-server/server.js`.
-- **Logs** do Vite e do Chrome: `/tmp/hello3d-<uid>/`.
-- O stdout do `hello3d-mcp.sh` é só do protocolo. `vendor/` é código de terceiros: o que mudou nele está em `vendor/README.md`.
+## A nuvem (`.github/workflows/build.yml`)
+
+Em todo push na `main` que mexe no app, em todo PR, ou à mão: os testes num Xvfb (as imagens no artifact `shots`), os dois APKs, e o de teste num emulador do Android 16 (`tools/emulator.sh`, artifact `emulator`).
+
+## O MCP hello3d
+
+Uma cena 3D que o Claude controla numa sessão na nuvem e mostra por screenshots (`.mcp.json`, código de terceiros em `vendor/`). O fluxo, e o que fazer quando as ferramentas não aparecem: `scripts/hello3d.md`.
