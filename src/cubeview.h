@@ -7,6 +7,7 @@
 
 #include <QQuickItem>
 #include <QString>
+#include <QStringList>
 #include <QThreadPool>
 #include <QtTypes>
 #include <memory>
@@ -16,15 +17,14 @@
 namespace owl3d {
 
 struct Environment;
-/** The stone's pictures, decoded, each with its pyramid (cubeview.cpp). */
-struct Stone;
+struct Model;
 
 /**
  * The demo's picture: CubeWorld, drawn with OpenGL ES (owl::gl) among the
  * scene graph's own commands, in the light of a place: its HDRI, by day or by
- * night. The pictures are decoded on a thread of the pool, so all of it comes
- * a moment after the window. Scene.qml
- * passes the fingers and the time on.
+ * night. The place and the model are read on a thread of the pool, so all of
+ * it comes a moment after the window. Scene.qml passes the fingers and the
+ * time on.
  *
  * Nothing moves by itself: advance() does it, once a frame. Never put it in
  * an item with a layer: it would come out upside down there.
@@ -35,12 +35,15 @@ class CubeView : public QQuickItem {
   /** False where GLES can't draw it: a window of another API, or a driver
    * that refused the shaders. */
   Q_PROPERTY(bool drawn READ drawn NOTIFY drawnChanged FINAL)
-  /** The pictures are there, and the cube with them. */
+  /** The place and the model were read, and the cube is there with them. */
   Q_PROPERTY(bool ready READ ready NOTIFY readyChanged FINAL)
   /** Which place: at first, the one the hour asks for. */
   Q_PROPERTY(bool night READ night WRITE setNight NOTIFY nightChanged FINAL)
-  /** The cube is of glass (the user, 2026-12-25), else of stone. */
-  Q_PROPERTY(bool glass READ glass WRITE setGlass NOTIFY glassChanged FINAL)
+  /** What can be under the confetti, by its name: the cube, of glass or of
+   * one of the materials, or a model. */
+  Q_PROPERTY(QStringList looks READ looks CONSTANT FINAL)
+  /** Which of looks is; at first the glass (the user, 2026-12-25). */
+  Q_PROPERTY(int look READ look WRITE setLook NOTIFY lookChanged FINAL)
   /** The GPU and its OpenGL ES, once it drew. */
   Q_PROPERTY(QString driver READ driver NOTIFY driverChanged FINAL)
 
@@ -48,11 +51,12 @@ class CubeView : public QQuickItem {
   explicit CubeView(QQuickItem* parent = nullptr);
 
   bool drawn() const { return drawn_; }
-  bool ready() const { return stone_ != nullptr && place_ != nullptr; }
+  bool ready() const { return model_ != nullptr && place_ != nullptr; }
   bool night() const { return night_; }
   void setNight(bool night);
-  bool glass() const { return glass_; }
-  void setGlass(bool glass);
+  static QStringList looks();
+  int look() const { return look_; }
+  void setLook(int look);
   QString driver() const { return driver_; }
   /** Whether it is dark at that hour of the day. */
   static bool darkAt(int hour) { return hour < 6 || hour >= 18; }
@@ -72,7 +76,7 @@ class CubeView : public QQuickItem {
   void drawnChanged();
   void readyChanged();
   void nightChanged();
-  void glassChanged();
+  void lookChanged();
   void driverChanged();
 
  protected:
@@ -85,17 +89,19 @@ class CubeView : public QQuickItem {
   void findOut();
   /** Reads night_'s place, off this thread. */
   void goThere();
+  /** What the confetti lands on is what is looked at. */
+  void settle();
   void refuse(const char* why);
 
   CubeWorld world_;
-  std::shared_ptr<const Stone> stone_;
+  std::shared_ptr<const Model> model_;
   std::shared_ptr<const Environment> place_;
   bool night_;
-  bool glass_ = true;
+  int look_ = 0;
   QString driver_;
   bool drawn_ = false;
   bool refused_ = false;
-  /** Last: it waits for the decoding before the rest goes. */
+  /** Last: it waits for the reading before the rest goes. */
   QThreadPool pool_;
 };
 

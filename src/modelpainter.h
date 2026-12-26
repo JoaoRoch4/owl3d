@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef MODELPAINTER_H
+#define MODELPAINTER_H
+
+#include <owl/gl/gl.h>
+#include <owl/pbr/gl.h>
+
+#include <QVector3D>
+#include <cstdint>
+#include <optional>
+#include <utility>
+
+#include "drawparts.h"
+
+namespace owl3d {
+
+struct Model;
+
+/**
+ * A model and the confetti around it, in the light of the place and with the
+ * sun's shadows: owl::pbr's Renderer, with the app's confetti among what it
+ * draws. Unlike the cube, no order of drawing hides what is behind a model:
+ * it needs a depth buffer, and Qt Quick's own is Qt's. So they are drawn
+ * apart, in the Renderer's Canvas, and laid over the place. In Qt's context,
+ * on the render thread; Qt's framebuffer is bound again after each call.
+ */
+class ModelPainter {
+ public:
+  /** pictures: the material's name (materialOf()). */
+  [[nodiscard]] static owl::gl::Result<ModelPainter> create(
+      const Model& model, const QString& pictures);
+
+  /** Draws them in a picture of that size, in pixels. block: world, for the
+   * confetti's own shaders. place: the place's light. */
+  [[nodiscard]] owl::gl::Result<void> draw(const World& world,
+                                           const owl::gl::Buffer& block,
+                                           const owl::gl::Texture& place,
+                                           std::uint32_t width,
+                                           std::uint32_t height);
+
+  /** The picture draw() made, over what is in the framebuffer. */
+  [[nodiscard]] owl::gl::Result<void> lay(const owl::gl::Buffer& block,
+                                          std::uint32_t width,
+                                          std::uint32_t height) const;
+
+  /** World::sun_from_world, for a sun that way. */
+  [[nodiscard]] static Mat4 sunFromWorld(QVector3D to_sun);
+
+ private:
+  using Renderer = owl::pbr::Renderer<kApi>;
+  using Mesh = owl::pbr::Mesh<kApi>;
+  using ShadowMap = owl::pbr::ShadowMap<kApi>;
+  using Canvas = owl::pbr::Canvas<kApi>;
+
+  /** What the app draws itself. */
+  struct Pipelines {
+    Pipeline piece;
+    Pipeline sun_piece;
+    Pipeline layer;
+
+    [[nodiscard]] static owl::gl::Result<Pipelines> make();
+  };
+
+  ModelPainter(Renderer renderer, Mesh mesh, Material material, ShadowMap sun,
+               Pipelines pipelines, float reach)
+      : renderer_(std::move(renderer)),
+        mesh_(std::move(mesh)),
+        material_(std::move(material)),
+        sun_(std::move(sun)),
+        pipelines_(std::move(pipelines)),
+        reach_(reach) {}
+
+  /** A canvas of that size, a new one when it changes. */
+  [[nodiscard]] owl::pbr::Result<void> fit(std::uint32_t width,
+                                           std::uint32_t height);
+
+  Renderer renderer_;
+  Mesh mesh_;
+  Material material_;
+  ShadowMap sun_;
+  Pipelines pipelines_;
+  float reach_; /**< Model::reach. */
+  std::optional<Canvas> canvas_;
+};
+
+}  // namespace owl3d
+
+#endif  // MODELPAINTER_H

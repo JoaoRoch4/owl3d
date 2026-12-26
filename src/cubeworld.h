@@ -14,9 +14,12 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 
 namespace owl3d {
+
+class Solid;
 
 /**
  * The demo's world (the user, 2026-12-24: "você abre um cubo que dá para
@@ -59,6 +62,10 @@ class CubeWorld {
 
   explicit CubeWorld(quint32 seed);
 
+  /** What the confetti lands on in the cube's place, turned as the cube is:
+   * a model (the user, 2026-12-26). Null, the cube. */
+  void setSolid(std::shared_ptr<const Solid> solid);
+
   /** The view's size, in dp: how much of the world a finger's dp is. */
   void setView(QSizeF size);
 
@@ -83,7 +90,8 @@ class CubeWorld {
   /** The pieces' order of drawing: there is no depth buffer (CubeView). */
   struct Order {
     std::array<std::uint16_t, kPieces> pieces; /**< The furthest first. */
-    /** So many of them go before the cube, which may hide them. */
+    /** So many of them go before the cube, which may hide them. None before a
+     * Solid, which hides them by its depth: no order would do. */
     std::size_t behind = 0;
   };
   Order order() const;
@@ -101,6 +109,9 @@ class CubeWorld {
   void tick(float seconds);
   void fall(Piece& piece, float seconds) const;
   void touch(Piece& piece, float seconds) const;
+  /** outside() and outward(), of the cube or of the Solid. */
+  [[nodiscard]] float away(QVector3D at) const;
+  [[nodiscard]] QVector3D wayOut(QVector3D at) const;
   /** A new life for piece, over the view. */
   void drop(Piece& piece);
   /** Half the view's height, in units, at the cube. */
@@ -116,6 +127,7 @@ class CubeWorld {
   float distance_ = 8.0F;
   float clock_ = 0;
   bool held_ = false;
+  std::shared_ptr<const Solid> solid_;
   std::array<Piece, kPieces> pieces_;
 };
 

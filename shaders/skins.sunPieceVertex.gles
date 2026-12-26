@@ -1,0 +1,65 @@
+// vkg 1
+// Made by owl3d-assets from skins.slang: change that one.
+// vkg stage vertex
+// vkg binding world uniform_buffer 3 World_std140
+#version 310 es
+#ifdef GL_ARB_shader_draw_parameters
+#extension GL_ARB_shader_draw_parameters : enable
+#endif
+
+struct _Array_std140_vector_float_4_9
+{
+    vec4 data[9];
+};
+
+struct Piece_std140
+{
+    vec4 at;
+    vec4 turn;
+    vec4 color;
+};
+
+struct _Array_std140_Piece240
+{
+    Piece_std140 data[240];
+};
+
+const vec2 _773[6] = vec2[](vec2(-1.0), vec2(1.0, -1.0), vec2(-1.0, 1.0), vec2(-1.0, 1.0), vec2(1.0, -1.0), vec2(1.0));
+
+layout(binding = 3, std140) uniform World_std140
+{
+    layout(row_major) mat4 clip_from_world;
+    layout(row_major) mat4 clip_from_view;
+    layout(row_major) mat4 world_from_cube;
+    layout(row_major) mat4 view_from_world;
+    vec4 eye;
+    vec4 to_sun;
+    vec4 sunlight;
+    _Array_std140_vector_float_4_9 wall;
+    _Array_std140_Piece240 pieces;
+    layout(row_major) mat4 sun_from_world;
+    vec4 skin;
+} world;
+
+#ifdef GL_ARB_shader_draw_parameters
+#define SPIRV_Cross_BaseInstance gl_BaseInstanceARB
+#else
+uniform int SPIRV_Cross_BaseInstance;
+#endif
+layout(location = 0) out vec3 entryPointParam_sunPieceVertex_spot;
+layout(location = 1) flat out float entryPointParam_sunPieceVertex_dot;
+
+highp mat4 spvWorkaroundRowMajor(highp mat4 wrap) { return wrap; }
+mediump mat4 spvWorkaroundRowMajorMP(mediump mat4 wrap) { return wrap; }
+
+void main()
+{
+    vec3 _797 = vec3(_773[gl_VertexID] * (vec2(1.0, mix(0.579999983310699462890625, 1.0, world.pieces.data[(gl_InstanceID + SPIRV_Cross_BaseInstance)].color.w)) * world.pieces.data[(gl_InstanceID + SPIRV_Cross_BaseInstance)].at.w), 0.0);
+    vec4 _818 = vec4(world.pieces.data[(gl_InstanceID + SPIRV_Cross_BaseInstance)].at.xyz + (_797 + (cross(world.pieces.data[(gl_InstanceID + SPIRV_Cross_BaseInstance)].turn.xyz, cross(world.pieces.data[(gl_InstanceID + SPIRV_Cross_BaseInstance)].turn.xyz, _797) + (_797 * world.pieces.data[(gl_InstanceID + SPIRV_Cross_BaseInstance)].turn.w)) * 2.0)), 1.0) * spvWorkaroundRowMajor(world.sun_from_world);
+    gl_Position = vec4(_818.x, -_818.y, _818.z, 1.0);
+    entryPointParam_sunPieceVertex_spot = vec3(_773[gl_VertexID], _818.z);
+    entryPointParam_sunPieceVertex_dot = world.pieces.data[(gl_InstanceID + SPIRV_Cross_BaseInstance)].color.w;
+    gl_Position.z = 2.0 * gl_Position.z - gl_Position.w;
+    gl_Position.y = -gl_Position.y;
+}
+

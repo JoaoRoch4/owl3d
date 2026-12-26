@@ -1,0 +1,209 @@
+// vkg 1
+// Made by owl3d-assets from skins.slang: change that one.
+// vkg stage fragment
+// vkg binding world uniform_buffer 3 World_std140
+// vkg binding arm_map texture 2 -
+// vkg binding color_map texture 0 -
+// vkg binding normal_map texture 1 -
+// vkg binding place_map texture 4 -
+#version 310 es
+precision highp float;
+precision highp int;
+
+struct _Array_std140_vector_float_4_9
+{
+    vec4 data[9];
+};
+
+struct Piece_std140
+{
+    vec4 at;
+    vec4 turn;
+    vec4 color;
+};
+
+struct _Array_std140_Piece240
+{
+    Piece_std140 data[240];
+};
+
+layout(binding = 3, std140) uniform World_std140
+{
+    layout(row_major) mat4 clip_from_world;
+    layout(row_major) mat4 clip_from_view;
+    layout(row_major) mat4 world_from_cube;
+    layout(row_major) mat4 view_from_world;
+    vec4 eye;
+    vec4 to_sun;
+    vec4 sunlight;
+    _Array_std140_vector_float_4_9 wall;
+    _Array_std140_Piece240 pieces;
+    layout(row_major) mat4 sun_from_world;
+    vec4 skin;
+} world;
+
+layout(binding = 2) uniform highp sampler2D arm_map;
+layout(binding = 0) uniform highp sampler2D color_map;
+layout(binding = 1) uniform highp sampler2D normal_map;
+layout(binding = 4) uniform highp sampler2D place_map;
+
+layout(location = 1) in vec3 facing;
+layout(location = 2) in vec3 along_u;
+layout(location = 0) in vec3 place;
+layout(location = 3) in vec2 on;
+layout(location = 0) out vec4 entryPointParam_wallFragment;
+#ifdef GL_ARB_shader_draw_parameters
+#define SPIRV_Cross_BaseInstance gl_BaseInstanceARB
+#else
+uniform int SPIRV_Cross_BaseInstance;
+#endif
+
+void main()
+{
+    vec3 _31 = normalize(facing);
+    vec3 _39 = normalize(along_u - (_31 * dot(along_u, _31)));
+    vec3 _40 = cross(_31, _39);
+    vec3 _59 = normalize(world.eye.xyz - place);
+    float _64 = dot(_31, _59);
+    vec2 _931 = dFdx(on);
+    vec2 _934 = dFdy(on);
+    uvec2 _vecSize = uvec2(textureSize(arm_map, 0));
+    vec2 size;
+    vec2 _1652 = size;
+    _1652.x = float(_vecSize.x);
+    _1652.y = float(_vecSize.y);
+    size = _1652;
+    float _110 = (0.5 * world.skin.y) * smoothstep(0.0500000007450580596923828125, 0.4000000059604644775390625, _64);
+    vec2 _937 = _931 * _1652;
+    float _938 = dot(_937, _937);
+    vec2 _939 = _934 * _1652;
+    float _940 = dot(_939, _939);
+    float _943 = 0.5 * log2(isnan(_940) ? _938 : (isnan(_938) ? _940 : max(_938, _940)));
+    float _944 = isnan(0.0) ? _943 : (isnan(_943) ? 0.0 : max(_943, 0.0));
+    int _956 = int(mix(28.0, 10.0, _64));
+    float _958 = 1.0 / float(_956);
+    vec2 _969 = ((vec2(-dot(_59, _39), dot(_59, _40)) / vec2(isnan(0.20000000298023223876953125) ? _64 : (isnan(_64) ? 0.20000000298023223876953125 : max(_64, 0.20000000298023223876953125)))) * _110) * _958;
+    vec4 _976 = textureLod(arm_map, fract(on), _944);
+    float _978 = _976.z;
+    float _981;
+    float _982;
+    float _984;
+    vec2 _985;
+    _981 = _978;
+    _982 = 1.0 - _978;
+    _984 = 1.0;
+    _985 = on;
+    float _997;
+    vec2 _998;
+    float _999;
+    float _1004;
+    int _1007;
+    int _983 = 0;
+    for (;;)
+    {
+        bool _994;
+        if (_983 < _956)
+        {
+            _994 = _984 > _981;
+        }
+        else
+        {
+            _994 = false;
+        }
+        if (!_994)
+        {
+            break;
+        }
+        _997 = _984 - _981;
+        _998 = _985 + _969;
+        _999 = _984 - _958;
+        _1004 = textureLod(arm_map, fract(_998), _944).z;
+        _1007 = _983 + 1;
+        _981 = _1004;
+        _982 = _997;
+        _983 = _1007;
+        _984 = _999;
+        _985 = _998;
+        continue;
+    }
+    float _1010 = _981 - _984;
+    float _1011 = _1010 + _982;
+    vec2 _1016 = _985 - (_969 * clamp(_1010 / (isnan(9.9999997473787516355514526367188e-05) ? _1011 : (isnan(_1011) ? 9.9999997473787516355514526367188e-05 : max(_1011, 9.9999997473787516355514526367188e-05))), 0.0, 1.0));
+    float _236 = dot(world.to_sun.xyz, _31);
+    float sun;
+    if (_236 > 0.0)
+    {
+        vec4 _1023 = textureLod(arm_map, fract(_1016), _944);
+        float _1025 = _1023.z;
+        vec2 _1036 = (vec2(dot(world.to_sun.xyz, _39), -dot(world.to_sun.xyz, _40)) / vec2(isnan(0.1500000059604644775390625) ? _236 : (isnan(_236) ? 0.1500000059604644775390625 : max(_236, 0.1500000059604644775390625)))) * _110;
+        float _1038;
+        _1038 = 0.0;
+        float _1059;
+        int _1062;
+        int _1039 = 1;
+        for (;;)
+        {
+            if (!(_1039 <= 10))
+            {
+                break;
+            }
+            float _1049 = ((1.0 - _1025) * float(_1039)) * 0.100000001490116119384765625;
+            float _1058 = (textureLod(arm_map, fract(_1016 + (_1036 * _1049)), _944).z - _1025) - _1049;
+            _1059 = isnan(_1058) ? _1038 : (isnan(_1038) ? _1058 : max(_1038, _1058));
+            _1062 = _1039 + 1;
+            _1038 = _1059;
+            _1039 = _1062;
+            continue;
+        }
+        sun = 1.0 - smoothstep(0.0199999995529651641845703125, 0.2199999988079071044921875, _1038);
+    }
+    else
+    {
+        sun = 0.0;
+    }
+    vec2 _310 = fract(_1016);
+    vec4 _sampled = textureGrad(arm_map, _310, _931, _934);
+    vec3 _327 = pow(textureGrad(color_map, _310, _931, _934).xyz, vec3(2.2000000476837158203125)) * world.skin.x;
+    vec3 _328 = mix(mix(min(_327, vec3(0.89999997615814208984375)), vec3(0.89999997615814208984375), isnan(_327)), _327, isnan(vec3(0.89999997615814208984375)));
+    vec3 _1072 = (textureGrad(normal_map, _310, _931, _934).xyz * 2.0) - vec3(1.0);
+    vec2 _1074 = _1072.xy * (1.60000002384185791015625 * smoothstep(0.0, 0.3499999940395355224609375, _64));
+    vec3 _1657 = _1072;
+    _1657.x = _1074.x;
+    _1657.y = _1074.y;
+    vec3 _1090 = normalize(((_31 * _1657.z) + (_39 * _1657.x)) + (_40 * _1657.y));
+    float _383 = clamp(_sampled.y, 0.0500000007450580596923828125, 1.0);
+    float _450 = 1.5 * fwidth(_64);
+    vec3 _1131 = normalize(world.to_sun.xyz + _59);
+    float _1134 = dot(_1090, world.to_sun.xyz);
+    float _1135 = isnan(0.0) ? _1134 : (isnan(_1134) ? 0.0 : max(_1134, 0.0));
+    float _1136 = dot(_1090, _59);
+    float _1137 = isnan(0.001000000047497451305389404296875) ? _1136 : (isnan(_1136) ? 0.001000000047497451305389404296875 : max(_1136, 0.001000000047497451305389404296875));
+    float _1140 = _383 * _383;
+    vec3 _1156 = mix(vec3(0.039999999105930328369140625), _328, vec3(0.0));
+    vec4 _1203 = (vec4(-1.0, -0.0274999998509883880615234375, -0.572000026702880859375, 0.02199999988079071044921875) * _383) + vec4(1.0, 0.0425000004470348358154296875, 1.03999996185302734375, -0.039999999105930328369140625);
+    float _1204 = _1203.x;
+    float _1205 = _1204 * _1204;
+    float _1207 = exp2((-9.27999973297119140625) * _1137);
+    float _1211 = ((isnan(_1207) ? _1205 : (isnan(_1205) ? _1207 : min(_1205, _1207))) * _1204) + _1203.y;
+    vec3 _1220 = (_1156 * (((-1.03999996185302734375) * _1211) + _1203.z)) + vec3((1.03999996185302734375 * _1211) + _1203.w);
+    float _1158 = 1.0 - 0.0;
+    vec3 _1165 = ((_328 * _1158) * (vec3(1.0) - _1220)) * 1.0;
+    float _1166 = dot(_1131, _59);
+    float _1169 = dot(_1090, _1131);
+    float _1170 = isnan(0.0) ? _1169 : (isnan(_1169) ? 0.0 : max(_1169, 0.0));
+    float _1231 = _1140 * _1140;
+    float _1235 = ((_1170 * _1170) * (_1231 - 1.0)) + 1.0;
+    float _1241 = _1140 * _1140;
+    float _1243 = 1.0 - _1241;
+    float _1253 = (_1135 * sqrt(((_1137 * _1137) * _1243) + _1241)) + (_1137 * sqrt(((_1135 * _1135) * _1243) + _1241));
+    vec3 _1183 = normalize(mix(reflect(-_59, _1090), _1090, vec3(_1140 * _1140)));
+    float _1264 = _1090.y;
+    float _1270 = _1090.z;
+    float _1276 = _1090.x;
+    vec3 _1312 = (((((((world.wall.data[0u].xyz + (world.wall.data[1u].xyz * _1264)) + (world.wall.data[2u].xyz * _1270)) + (world.wall.data[3u].xyz * _1276)) + (world.wall.data[4u].xyz * (_1276 * _1264))) + (world.wall.data[5u].xyz * (_1264 * _1270))) + (world.wall.data[6u].xyz * (((3.0 * _1270) * _1270) - 1.0))) + (world.wall.data[7u].xyz * (_1276 * _1270))) + (world.wall.data[8u].xyz * ((_1276 * _1276) - (_1264 * _1264)));
+    vec4 _1191 = textureLod(place_map, vec2(0.5 + (atan(_1183.x, -_1183.z) * 0.079577468335628509521484375), acos(clamp(_1183.y, -1.0, 1.0)) * 0.3183098733425140380859375), _383 * 5.0);
+    vec3 _1332 = _1191.xyz * _1191.w;
+    vec4 _1342 = vec4(pow(vec3(1.0) - exp(-(((_1165 + ((_1156 + ((vec3(1.0) - _1156) * pow(1.0 - (isnan(0.0) ? _1166 : (isnan(_1166) ? 0.0 : max(_1166, 0.0))), 5.0))) * ((3.1415927410125732421875 * (_1231 / ((3.1415927410125732421875 * _1235) * _1235))) * (0.5 / (isnan(9.9999997473787516355514526367188e-05) ? _1253 : (isnan(_1253) ? 9.9999997473787516355514526367188e-05 : max(_1253, 9.9999997473787516355514526367188e-05))))))) * (((world.sunlight.xyz * _1135) * clamp(dot(_31, world.to_sun.xyz) * 8.0, 0.0, 1.0)) * sun)) + (((_1165 * mix(mix(max(_1312, vec3(0.0)), vec3(0.0), isnan(_1312)), _1312, isnan(vec3(0.0)))) + (_1220 * ((_1332 * _1332) * 16.0))) * _sampled.x))), vec3(0.454545438289642333984375)), 1.0);
+    entryPointParam_wallFragment = _1342 * (smoothstep(0.0, isnan(9.9999997473787516355514526367188e-05) ? _450 : (isnan(_450) ? 9.9999997473787516355514526367188e-05 : max(_450, 9.9999997473787516355514526367188e-05)), _64) * world.to_sun.w);
+}
+

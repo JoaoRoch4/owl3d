@@ -7,10 +7,11 @@ import QtQuick.Controls.Material
 import Owl.Controls
 import Owl.Style
 
-// The cube over the whole window: a finger turns it, two bring it nearer or
-// further, under falling confetti, in the light of a real place, by day or by
-// night. CubeView (C++) moves and draws it; this passes the fingers on. The
-// settings come over it; Back closes them, then leaves the app.
+// The cube over the whole window, or a model in its place: a finger turns it,
+// two bring it nearer or further, under falling confetti, in the light of a
+// real place, by day or by night. CubeView (C++) moves and draws it; this
+// passes the fingers on. The settings come over it; Back closes them, then
+// leaves the app.
 BackScope {
     id: root
 
@@ -23,8 +24,7 @@ BackScope {
         objectName: "cubeView"
         anchors.fill: parent
         Accessible.role: Accessible.Graphic
-        Accessible.name: cube.glass ? qsTr("A glass cube under falling confetti")
-                                    : qsTr("A stone cube under falling confetti")
+        Accessible.name: qsTr("%1, under falling confetti").arg(cube.looks[cube.look])
 
         // Time goes by while the cube is seen.
         FrameAnimation {
@@ -129,13 +129,46 @@ BackScope {
             onClicked: cube.night = !cube.night
         }
 
-        // The other material: glass or stone.
+        // What is under the confetti: the cube's materials, and the model.
         CircleButton {
-            objectName: "cubeMaterial"
-            source: Qt.resolvedUrl(cube.glass ? "icons/cube.svg" : "icons/diamond.svg")
+            id: lookButton
+
+            objectName: "cubeLook"
+            source: Qt.resolvedUrl("icons/cube.svg")
             tint: "white"
-            Accessible.name: cube.glass ? qsTr("Stone") : qsTr("Glass")
-            onClicked: cube.glass = !cube.glass
+            active: lookMenu.visible
+            Accessible.name: qsTr("What to look at")
+            onClicked: lookMenu.open()
+
+            SmoothMenu {
+                id: lookMenu
+
+                objectName: "lookMenu"
+                y: lookButton.height + 4
+                // No blur behind it: the cube would be drawn twice.
+                background: GlassSurface {
+                    implicitWidth: 220
+                    draw: lookMenu.draw
+                    still: lookMenu.opened
+                }
+
+                Repeater {
+                    model: cube.looks
+
+                    MenuItem {
+                        id: choice
+
+                        required property string modelData
+                        required property int index
+
+                        objectName: "look-" + choice.index
+                        text: choice.modelData
+                        checkable: true
+                        checked: choice.index === cube.look
+                        onTriggered: cube.look = choice.index
+                    }
+                }
+            }
         }
     }
 
