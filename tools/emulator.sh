@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # The app in an Android emulator, as a person uses it: opened, turned, taken to
-# the other place, made of stone, and its settings opened and closed by Back.
+# the other place, made of stone and of brick, the compressor in the cube's
+# place, and its settings opened and closed by Back.
 # Writes a picture of each step and logcat into <out>.
 #
 #   tools/emulator.sh <apk> <out>      ($IMAGE: the system image; needs KVM)
@@ -164,7 +165,16 @@ tap() {
   fail "nothing named $* on the screen"
 }
 
-sleep 25 # The place and the stone are read off the disk, by translated code.
+# look <name> <picture>: that one, out of the menu.
+look() {
+  tap 'What to look at'
+  sleep 2
+  tap "$1"
+  sleep 15 # Its textures and its shaders, by translated code.
+  shot "$2"
+}
+
+sleep 25 # The place and the model are read off the disk, by translated code.
 shot 1-open
 read -r width height < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n 1)
 adb shell input swipe $((width * 3 / 10)) $((height / 2)) $((width * 7 / 10)) $((height / 2 + 80)) 250
@@ -173,27 +183,27 @@ shot 2-turned
 tap Day Night
 sleep 15
 shot 3-other-place
-tap Stone
-sleep 3
-shot 4-stone
+look Stone 4-stone
+look 'Old brick' 5-brick
+look 'Air compressor' 6-compressor
 tap Settings
 sleep 2
-shot 5-settings
+shot 7-settings
 tap GRAPHICS Graphics
 sleep 2
-shot 6-graphics
+shot 8-graphics
 adb shell input keyevent KEYCODE_BACK
 sleep 2
-shot 7-back
+shot 9-back
 adb shell dumpsys gfxinfo "$pkg" > "$out/gfxinfo.txt" || true
 sleep 1
 
 adb shell pidof "$pkg" > /dev/null || fail 'the app ended'
-if grep -E 'cube: not drawn|FATAL EXCEPTION|Fatal signal' "$out/logcat.txt" | grep -v googlequicksearch; then
+if grep -E 'owl3d: (not drawn|the .* read)|FATAL EXCEPTION|Fatal signal' "$out/logcat.txt" | grep -v googlequicksearch; then
   fail 'see the lines above'
 fi
 # The middle of the screen is the cube's, and never close to one flat color.
-for step in 1-open 3-other-place 4-stone; do
+for step in 1-open 3-other-place 4-stone 5-brick 6-compressor; do
   colors=$(convert "$out/$step.png" -gravity center -crop '50%x40%+0+0' +repage -format %k info:)
   echo "$step: $colors colors in the middle"
   [ "$colors" -gt 2000 ] || fail "$step is nearly one color: the cube was not drawn"

@@ -12,7 +12,8 @@
 
 layout(std140, binding = 23) uniform Draw {
   int first;  // Of the pieces.
-  int alone;  // 1 into the picture the glass bends (cube_glass.frag.gles).
+  int alone;  // 1 into a picture of its own: the one the glass bends
+              // (cube_glass.frag.gles), or a model's (modelpainter.h).
 } draw;
 
 layout(location = 0) out vec2 spot;
@@ -32,5 +33,5 @@ void main() {
   facing = turned(turn, vec3(0.0, 0.0, 1.0));
   place = at.xyz + turned(turn, vec3(spot * size, 0.0));
   gl_Position = (draw.alone == 1 ? world.view_from_world : world.clip_from_world) * vec4(place, 1.0);
-  gl_Position.z = 0.0;  // No depth here.
+  if (draw.alone == 0) gl_Position.z = 0.0;  // No depth in Qt's picture.
 }

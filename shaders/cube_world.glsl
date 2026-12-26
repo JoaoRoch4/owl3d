@@ -27,6 +27,8 @@ layout(std140, binding = 3) uniform World {
   vec4 sunlight;         // What a white wall facing the sun sends back; w: 1 for a glass cube.
   vec4 wall[9];          // What one sends back otherwise (Environment::wall).
   Piece pieces[kPieces];
+  mat4 sun_from_world;   // These two are slang/skins.slang's.
+  vec4 skin;
 } world;
 
 // The place, from its HDRI (environment.h): two turns side by side, rougher

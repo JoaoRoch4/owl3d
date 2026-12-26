@@ -7,14 +7,53 @@
 # Checkouts of your own instead:
 #   -DFETCHCONTENT_SOURCE_DIR_OWLSTL=<owl-stl>
 #   -DFETCHCONTENT_SOURCE_DIR_VKL=<Upper-Level-Vulkan>
-set(OWL_COMMIT "fe0c1a8799b87f1458866705b536ace6db980c00")
+set(OWL_COMMIT "a17cc1bb6fcbd45eaa036fb71e51add789823559")
 
-set(OWL_VK OFF CACHE BOOL "owl-stl: no Vulkan here" FORCE)
+include(FetchContent)
+
+# The textures are KTX2 files, in ASTC 8x8 (the user, 2026-12-26: "Usa 8x8"):
+# owl::gl reads them with Khronos's libktx, compiled with the app. The part
+# that only reads is enough for it; the tools write too.
+set(KTX_COMMIT "4d6fc70eaf62ad0558e63e8d97eb9766118327a6") # v4.4.2
+block()
+    set(BUILD_SHARED_LIBS OFF)
+    foreach(part IN ITEMS TESTS TOOLS VK_UPLOAD GL_UPLOAD ETC_UNPACK)
+        set(KTX_FEATURE_${part} OFF)
+    endforeach()
+    set(KTX_FEATURE_LOADTEST_APPS OFF CACHE STRING "libktx: only the library" FORCE)
+    FetchContent_Declare(Ktx
+        GIT_REPOSITORY https://github.com/KhronosGroup/KTX-Software.git
+        GIT_TAG ${KTX_COMMIT}
+        GIT_SHALLOW TRUE
+        GIT_SUBMODULES ""
+        EXCLUDE_FROM_ALL
+        SYSTEM
+        OVERRIDE_FIND_PACKAGE)
+    FetchContent_MakeAvailable(Ktx)
+endblock()
+# The name its package gives it: owl::gl and owl::texture link that one.
+if(OWL3D_TOOLS)
+    add_library(KTX::ktx ALIAS ktx)
+else()
+    add_library(KTX::ktx ALIAS ktx_read)
+endif()
+
 set(OWL_GLESK OFF CACHE BOOL "owl-stl: the GL context is Qt's" FORCE)
 foreach(part IN ITEMS QT QT_UI VKL)
     set(OWL_${part} ON CACHE BOOL "owl-stl, for the app" FORCE)
 endforeach()
-include(FetchContent)
+set(VKL_KTX ON CACHE BOOL "owl::gl reads KTX2 files" FORCE)
+# What only the tools need (tools/assets): pictures read by libjpeg and
+# libpng, ASTC written, and Slang's shaders made OpenGL ES's.
+foreach(part IN ITEMS IMAGE TEXTURE VK VKC)
+    set(OWL_${part} ${OWL3D_TOOLS} CACHE BOOL "owl-stl, for the tools" FORCE)
+endforeach()
+foreach(format IN ITEMS GIF WEBP AVIF JXL RAW SVG)
+    set(OWL_IMAGE_${format} OFF CACHE BOOL "owl-stl: no such picture here" FORCE)
+endforeach()
+# owl-stl keeps the commit of its vkl in the cache: without this, a build
+# folder from before would go on with the old one.
+unset(OWL_VKL_COMMIT CACHE)
 FetchContent_Declare(owlstl
     GIT_REPOSITORY https://github.com/JoaoRoch4/owl-stl.git
     GIT_TAG ${OWL_COMMIT}
