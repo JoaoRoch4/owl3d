@@ -2,7 +2,7 @@
 
 ## Class overview
 
-Draws a model and the confetti around it, with the sun's shadows, over a picture of a place. The drawing itself is `owl::pbr`'s (`Renderer`, `Mesh`, `Material`, `ShadowMap`, `Canvas`), on OpenGL ES; this class adds the app's confetti to both of its passes and lays the result over the scene.
+Draws a model or a shape, in a material or of glass, and the confetti around it, with the sun's shadows, over a picture of a place. The drawing itself is `owl::pbr`'s (`Renderer`, `Mesh`, `Material`, `ShadowMap`, `Canvas`), on OpenGL ES; this class adds the app's confetti to both of its passes and lays the result over the scene.
 
 A cube needs no depth buffer, because `CubeWorld::order()` says what goes before it. A model does, and Qt Quick keeps its own for itself, so the model is drawn apart, four samples a pixel.
 
@@ -14,13 +14,17 @@ A cube needs no depth buffer, because `CubeWorld::order()` says what goes before
 
 ## Public methods
 
-#### static owl::gl::Result\<ModelPainter\> create(const Model& model, const QString& pictures)
+#### static owl::gl::Result\<ModelPainter\> create(const Model& model, const Skin& skin)
 
-Compiles the programs, uploads the mesh and the material. `pictures` is the material's name, as `materialOf()` takes it. The model isn't kept.
+Compiles the programs and uploads the mesh. `skin` is `Own` for the model's own pictures, a material's name, as `materialOf()` takes it, or the `Shape` whose glass it is. The model isn't kept.
 
-#### owl::gl::Result\<void\> draw(const World& world, const owl::gl::Buffer& block, const owl::gl::Texture& place, std::uint32_t width, std::uint32_t height, const Detail& detail)
+#### bool bends() const
 
-Draws one frame into a picture of its own, `width` x `height` pixels, made again when the size changes. `block` is the uniform buffer that holds `world`, for the confetti's shaders. `place` is the place's light, a level for each roughness. `detail` comes from `Quality`: the side of the sun's picture (0: no shadows; halved until the GPU has room for it), the samples a pixel and how much of the confetti to draw. A change of any makes the pictures again.
+Whether it is of glass: `draw()` then needs the picture of the confetti behind it.
+
+#### owl::gl::Result\<void\> draw(const World& world, const owl::gl::Buffer& block, const owl::gl::Texture& place, const owl::gl::Texture\* behind, std::uint32_t width, std::uint32_t height, const Detail& detail)
+
+Draws one frame into a picture of its own, `width` x `height` pixels, made again when the size changes. `block` is the uniform buffer that holds `world`, for the confetti's shaders. `place` is the place's light, a level for each roughness. `behind` is the confetti behind it alone, for the glass to bend, and null for a material. `detail` comes from `Quality`: the side of the sun's picture (0: no shadows; halved until the GPU has room for it), the samples a pixel and how much of the confetti to draw. A change of any makes the pictures again.
 
 #### owl::gl::Result\<void\> lay(const owl::gl::Buffer& block, std::uint32_t width, std::uint32_t height) const
 

@@ -3,38 +3,24 @@
 #ifndef MODEL_H
 #define MODEL_H
 
-#include <owl/pbr/pbr.h>
+#include <owl/math/vec.h>
+#include <owl/model/model.h>
+#include <owl/model/solid.h>
 
-#include <cstddef>
-#include <cstdint>
-#include <optional>
-#include <span>
-#include <vector>
-
-#include "solid.h"
+#include <QVector3D>
 
 namespace owl3d {
 
-/**
- * A model of the user's (2026-12-26: "Adicione esse modelo no owl3d"), ready
- * to be drawn: one mesh in the middle of the world, y up, its size already
- * the world's (the cube is 2 wide). tools/assets makes the file from a glTF;
- * its pictures are apart, as the stone's.
- */
-struct Model {
-  std::vector<owl::pbr::Vertex> vertices; /**< In reach's units. */
-  /** Three a triangle, counterclockwise from outside; the see-through ones
-   * last. */
-  std::vector<std::uint32_t> indices;
-  std::uint32_t opaque = 0; /**< How many of the indices aren't see-through. */
-  float reach = 1;          /**< Half its longest side. */
-  Solid skin;
-};
+/** A model and what the confetti lands on are owl-stl's, which has no Qt. */
+using owl::model::Model;
+using owl::model::Solid;
 
-/** A file of writeModel()'s; nothing if it is broken or of another version. */
-[[nodiscard]] std::optional<Model> readModel(std::span<const std::byte> file);
-
-[[nodiscard]] std::vector<std::byte> writeModel(const Model& model);
+[[nodiscard]] inline owl::math::vec3 vecOf(QVector3D v) {
+  return {v.x(), v.y(), v.z()};
+}
+[[nodiscard]] inline QVector3D qtOf(owl::math::vec3 v) {
+  return {v.x, v.y, v.z};
+}
 
 }  // namespace owl3d
 

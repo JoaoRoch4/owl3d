@@ -61,7 +61,7 @@ jobs:
             libpulse0 libxkbcommon-dev libxkbcommon-x11-0 libxcb-cursor0 \
             libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
             libxcb-render-util0 libxcb-shape0 libxcb-util1 libxcb-xinerama0 \
-            libxcb-xkb1
+            libxcb-xkb1 libjpeg-dev libpng-dev libopenexr-dev
           echo "CC=clang-$LLVM" >> "$GITHUB_ENV"
           echo "CXX=clang++-$LLVM" >> "$GITHUB_ENV"
 
@@ -88,7 +88,8 @@ jobs:
 
       - name: Build
         run: |
-          cmake --preset desktop -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          # The tools too: their tests are part of ctest.
+          cmake --preset desktop -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache -DOWL3D_TOOLS=ON
           cmake --build --preset desktop
 
       - name: The QML's lint

@@ -40,7 +40,7 @@ The program of two files of `:/shaders/`, with `cube_world.glsl` put in the plac
 
 #### owl::gl::Result\<Material\> materialOf(const QString& name)
 
-Uploads `name_color.ktx2`, `name_normal.ktx2` and `name_arm.ktx2` of `:/demo/`. A GPU without ASTC gets them as RGBA8, 16 times as large.
+Uploads `name_color.ktx2`, `name_normal.ktx2` and `name_arm.ktx2` of `:/demo/`. The other overload takes an `owl::model::Pictures`. A GPU without ASTC gets them as RGBA8, 16 times as large.
 
 #### owl::gl::Error glError(owl::pbr::Error error)
 

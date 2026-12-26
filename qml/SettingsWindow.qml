@@ -73,7 +73,7 @@ TabWindow {
             objectName: "shadow"
             Layout.fillWidth: true
             label: qsTr("Shadow resolution")
-            subtitle: qsTr("The compressor's shadows. Off takes the cube's away too.")
+            subtitle: qsTr("How sharp they are. The cube's always are; Off takes those away too.")
             options: Quality.shadowNames
             current: Quality.shadow
             // The window itself: under it is the cube, which would be drawn twice.
@@ -96,7 +96,7 @@ TabWindow {
             objectName: "smoothing"
             Layout.fillWidth: true
             label: qsTr("Anti-aliasing")
-            subtitle: qsTr("The compressor's edges. The cube's are always smooth.")
+            subtitle: qsTr("How smooth the edges are. The cube's always are.")
             options: Quality.smoothingNames
             current: Quality.smoothing
             backdrop: root

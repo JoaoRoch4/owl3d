@@ -5,7 +5,7 @@
 // shadows are owl::pbr's (`import pbr`); the model's own shaders are inside
 // it, in owl::pbr::Renderer.
 //
-// The phone has no Slang: `owl3d-assets shaders shaders/slang shaders` makes
+// The phone has no Slang: `owl3d-shaders shaders/slang shaders` makes
 // the OpenGL ES texts beside this folder, which are committed. The positions
 // go out as Vulkan's (pbr::clipOf), and come out of there as OpenGL's again.
 import pbr;
@@ -32,6 +32,7 @@ struct World {
   Piece pieces[kPieces];
   column_major float4x4 sun_from_world;  // -1 to 1, y up; its depth 0 to 1.
   float4 skin;  // x: times the picture's color; y: the relief; z: 0, no shadows; w: pbr::openAt's side.
+  float4 shape;
 };
 [[vk::binding(3)]] ConstantBuffer<World> world;
 

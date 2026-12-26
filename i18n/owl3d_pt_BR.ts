@@ -12,14 +12,6 @@
         <translation>Os HDRIs %1 e %2, de %3.</translation>
     </message>
     <message>
-        <source>Owl 3D: a cube and a model drawn with OpenGL ES, in Qt Quick.</source>
-        <translation>Owl 3D: um cubo e um modelo desenhados com OpenGL ES, no Qt Quick.</translation>
-    </message>
-    <message>
-        <source>The model</source>
-        <translation>O modelo</translation>
-    </message>
-    <message>
         <source>%1, by %2.</source>
         <translation>%1, de %2.</translation>
     </message>
@@ -36,8 +28,20 @@
         <translation>%1, %2 e %3, de %4.</translation>
     </message>
     <message>
-        <source>The light, the model and the materials come from %1, in the public domain (CC0).</source>
-        <translation>A luz, o modelo e os materiais vêm da %1, em domínio público (CC0).</translation>
+        <source>Owl 3D: shapes and models drawn with OpenGL ES, in Qt Quick.</source>
+        <translation>Owl 3D: formas e modelos desenhados com OpenGL ES, no Qt Quick.</translation>
+    </message>
+    <message>
+        <source>The models</source>
+        <translation>Os modelos</translation>
+    </message>
+    <message>
+        <source>%1, by %2 and %3.</source>
+        <translation>%1, de %2 e %3.</translation>
+    </message>
+    <message>
+        <source>The light, the models and the materials come from %1, in the public domain (CC0).</source>
+        <translation>A luz, os modelos e os materiais vêm da %1, em domínio público (CC0).</translation>
     </message>
     <message>
         <source>The icons</source>
@@ -67,6 +71,10 @@
 <context>
     <name>Scene</name>
     <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>%1, under falling confetti</source>
         <translation>%1, sob confete caindo</translation>
     </message>
@@ -89,6 +97,10 @@
     <message>
         <source>What to look at</source>
         <translation>O que olhar</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Forma</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -114,8 +126,12 @@
         <translation>Resolução da sombra</translation>
     </message>
     <message>
-        <source>The compressor&apos;s shadows. Off takes the cube&apos;s away too.</source>
-        <translation>As sombras do compressor. Desligada, tira as do cubo também.</translation>
+        <source>How sharp they are. The cube&apos;s always are; Off takes those away too.</source>
+        <translation>O quanto são nítidas. As do cubo sempre são; Desligado tira as dele também.</translation>
+    </message>
+    <message>
+        <source>How smooth the edges are. The cube&apos;s always are.</source>
+        <translation>O quanto as bordas são lisas. As do cubo sempre são.</translation>
     </message>
     <message>
         <source>Ambient occlusion resolution</source>
@@ -128,10 +144,6 @@
     <message>
         <source>Anti-aliasing</source>
         <translation>Anti-aliasing</translation>
-    </message>
-    <message>
-        <source>The compressor&apos;s edges. The cube&apos;s are always smooth.</source>
-        <translation>As bordas do compressor. As do cubo são sempre lisas.</translation>
     </message>
     <message>
         <source>Copied: %1</source>
@@ -214,12 +226,63 @@
         <source>Whitewashed brick</source>
         <translation>Tijolo caiado</translation>
     </message>
+    <message>
+        <source>Treasure chest</source>
+        <translation>Baú do tesouro</translation>
+    </message>
+    <message>
+        <source>Lantern</source>
+        <translation>Lanterna</translation>
+    </message>
+    <message>
+        <source>Ukulele</source>
+        <translation>Ukulele</translation>
+    </message>
+    <message>
+        <source>Movie camera</source>
+        <translation>Filmadora</translation>
+    </message>
+    <message>
+        <source>Fuel barrel</source>
+        <translation>Barril</translation>
+    </message>
 </context>
 <context>
     <name>owl3d::Quality</name>
     <message>
         <source>Off</source>
         <translation>Desligado</translation>
+    </message>
+</context>
+<context>
+    <name>owl3d::Shape</name>
+    <message>
+        <source>Cube</source>
+        <translation>Cubo</translation>
+    </message>
+    <message>
+        <source>Ball</source>
+        <translation>Esfera</translation>
+    </message>
+    <message>
+        <source>Cylinder</source>
+        <translation>Cilindro</translation>
+    </message>
+    <message>
+        <source>Capsule</source>
+        <translation>Cápsula</translation>
+    </message>
+    <message>
+        <source>Ring</source>
+        <translation>Anel</translation>
+    </message>
+    <message>
+        <source>Pyramid</source>
+        <translation>Pirâmide</translation>
+    </message>
+    <message>
+        <source>Octahedron</source>
+        <translation>Octaedro</translation>
     </message>
 </context>
 </TS>

@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <owl/bake/bake.h>
+#include <owl/bake/gltf.h>
+#include <owl/bake/tree.h>
+#include <owl/external/qt/core/str.h>
+#include <owl/math/vec.h>
+#include <owl/model/solid.h>
+
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -11,25 +20,47 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
 #include <utility>
 #include <vector>
 
-#include "bake.h"
-#include "gltf.h"
-#include "solid.h"
+using owl::bake::Bytes;
+using owl::bake::distancesOf;
+using owl::bake::Gltf;
+using owl::bake::MeshResult;
+using owl::bake::Relief;
+using owl::bake::Tree;
+using owl::bake::Triangle;
+using owl::math::vec2;
+using owl::math::vec3;
 
 namespace {
 
+MeshResult readMesh(const QString& path) {
+  return Gltf::open(owl::str(path)).and_then([](const Gltf& file) {
+    return file.mesh();
+  });
+}
+
+Bytes bytesOf(std::string_view text) {
+  const auto raw = std::as_bytes(std::span(text));
+  return {raw.begin(), raw.end()};
+}
+
+bool says(const MeshResult& mesh, std::string_view what) {
+  return !mesh && mesh.error().message.contains(what);
+}
+
 /** The six faces of a box 2 wide around the middle, seen from outside. */
-std::vector<Tree::Triangle> box() {
-  std::vector<Tree::Triangle> faces;
-  for (int axis = 0; axis < 3; ++axis) {
+std::vector<Triangle> box() {
+  std::vector<Triangle> faces;
+  for (std::size_t axis = 0; axis < 3; ++axis) {
     for (const float side : {-1.0F, 1.0F}) {
-      QVector3D out;
-      QVector3D u;
+      vec3 out;
+      vec3 u;
       out[axis] = side;
       u[(axis + 1) % 3] = 1;
-      const QVector3D v = QVector3D::crossProduct(out, u);
+      const vec3 v = cross(out, u);
       faces.push_back({out - u - v, out + u - v, out - u + v});
       faces.push_back({out - u + v, out + u - v, out + u + v});
     }
@@ -125,32 +156,76 @@ class TestAssets : public QObject {
     OneTriangle file;
     file.save({0, 1, 2});
     const auto mesh = readMesh(file.path());
-    QVERIFY2(mesh.has_value(), mesh ? "" : qPrintable(mesh.error()));
+    QVERIFY2(mesh.has_value(), mesh ? "" : mesh.error().message.c_str());
     QCOMPARE(mesh->corners.size(), std::size_t{3});
     QCOMPARE(mesh->opaque, (std::vector<std::uint32_t>{0, 1, 2}));
     QVERIFY(mesh->see_through.empty());
-    QCOMPARE(mesh->corners[1].at, QVector3D(1, 0, 0));
-    QCOMPARE(mesh->corners[1].tangent, QVector3D(1, 0, 0));
-    QCOMPARE(mesh->corners[2].uv, QVector2D(0, 0));
-    QCOMPARE(mesh->material.color, QByteArray("a picture"));
+    QVERIFY((mesh->corners[1].at == vec3{1, 0, 0}));
+    QVERIFY((mesh->corners[1].tangent == vec3{1, 0, 0}));
+    QVERIFY((mesh->corners[2].uv == vec2{0, 0}));
+    QVERIFY(mesh->material.color == bytesOf("a picture"));
     QCOMPARE(mesh->material.metal, 0.5F);
     QCOMPARE(mesh->material.rough, 1.0F);
+  }
+
+  // A glTF can't name an EXR, so the one beside its picture is taken.
+  void anExrBesideAPictureIsReadInItsPlace() {
+    OneTriangle file;
+    file.save({0, 1, 2});
+    write(QFileInfo(file.path()).dir().filePath("skin.exr"), "an EXR");
+    const auto mesh = readMesh(file.path());
+    QVERIFY(mesh.has_value());
+    QVERIFY(mesh->material.color == bytesOf("an EXR"));
+    QVERIFY(mesh->material.normal == bytesOf("an EXR"));
   }
 
   void aGltfThatWontDoSaysWhy() {
     OneTriangle file;
     file.save({0, 1, 2}, false);
     const auto flat = readMesh(file.path());
-    QVERIFY(!flat && flat.error().contains("no tangents"));
+    QVERIFY(says(flat, "no tangents"));
     file.save({0, 1, 3});
     const auto beyond = readMesh(file.path());
-    QVERIFY(!beyond && beyond.error().contains("a corner it doesn't have"));
+    QVERIFY(says(beyond, "a corner it doesn't have"));
     file.save({0, 1});
     QVERIFY(!readMesh(file.path()));
     write(file.path(), "{ \"meshes\": [");
     const auto broken = readMesh(file.path());
-    QVERIFY(!broken && broken.error().contains("JSON"));
+    QVERIFY(says(broken, "JSON"));
     QVERIFY(!readMesh("/nowhere/one.gltf"));
+  }
+
+  // Numbers that aren't in the .bin, or wrap around: read as none, never past
+  // it.
+  void aGltfThatLiesAboutItsNumbersIsRefused_data() {
+    QTest::addColumn<QByteArray>("was");
+    QTest::addColumn<QByteArray>("says");
+    QTest::newRow("more") << QByteArray(R"("count": 3)")
+                          << QByteArray(R"("count": 9999)");
+    QTest::newRow("less than none")
+        << QByteArray(R"("count": 3)") << QByteArray(R"("count": -3)");
+    QTest::newRow("far away")
+        << QByteArray(R"("byteOffset": 0)")
+        << QByteArray(R"("byteOffset": 9223372036854775800)");
+    QTest::newRow("a view it hasn't") << QByteArray(R"("bufferView": 0)")
+                                      << QByteArray(R"("bufferView": 77)");
+    QTest::newRow("another type")
+        << QByteArray(R"("VEC3")") << QByteArray(R"("MAT4")");
+    QTest::newRow("words for numbers")
+        << QByteArray(R"("count": 3)") << QByteArray(R"("count": "3")");
+  }
+  void aGltfThatLiesAboutItsNumbersIsRefused() {
+    QFETCH(const QByteArray, was);
+    QFETCH(const QByteArray, says);
+    OneTriangle file;
+    file.save({0, 1, 2});
+    QFile gltf(file.path());
+    QVERIFY(gltf.open(QIODevice::ReadOnly));
+    QByteArray text = gltf.readAll();
+    gltf.close();
+    QVERIFY(text.contains(was));
+    write(file.path(), text.replace(was, says));
+    QVERIFY(!readMesh(file.path()));
   }
 
   void theTreeFindsTheNearestAndTheFirst() {
@@ -168,7 +243,7 @@ class TestAssets : public QObject {
   }
 
   void theDistancesAreNegativeInside() {
-    const owl3d::Solid solid(
+    const owl::model::Solid solid(
         distancesOf(Tree(box()), {1, 1, 1}, 0.1F, 0.3F, 0.5F));
     QVERIFY(std::abs(solid.outside({0, 1.2F, 0}) - 0.2F) < 0.02F);
     QVERIFY(std::abs(solid.outside({0, 0.8F, 0}) + 0.2F) < 0.02F);

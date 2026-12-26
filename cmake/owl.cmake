@@ -7,7 +7,7 @@
 # Checkouts of your own instead:
 #   -DFETCHCONTENT_SOURCE_DIR_OWLSTL=<owl-stl>
 #   -DFETCHCONTENT_SOURCE_DIR_VKL=<Upper-Level-Vulkan>
-set(OWL_COMMIT "710d83ed35155f52e3d8cbc33279a79b6c0cfa72")
+set(OWL_COMMIT "8a05a3b5de0df836c57199e9dcbb7e7f4f63fce1")
 
 include(FetchContent)
 
@@ -39,18 +39,35 @@ else()
 endif()
 
 set(OWL_GLESK OFF CACHE BOOL "owl-stl: the GL context is Qt's" FORCE)
-foreach(part IN ITEMS QT QT_UI VKL)
+foreach(part IN ITEMS QT QT_UI VKL MODEL)
     set(OWL_${part} ON CACHE BOOL "owl-stl, for the app" FORCE)
 endforeach()
 set(VKL_KTX ON CACHE BOOL "owl::gl reads KTX2 files" FORCE)
-# What only the tools need (tools/assets): pictures read by libjpeg and
-# libpng, ASTC written, and Slang's shaders made OpenGL ES's.
-foreach(part IN ITEMS IMAGE TEXTURE VK VKC)
+# owl-assets and owl-textures (owl-stl's tools/assets), which make what the app
+# carries: pictures read by libjpeg and libpng, and ASTC written.
+foreach(part IN ITEMS IMAGE TEXTURE BAKE ASSETS)
     set(OWL_${part} ${OWL3D_TOOLS} CACHE BOOL "owl-stl, for the tools" FORCE)
+endforeach()
+# And Slang's shaders made OpenGL ES's.
+foreach(part IN ITEMS VK VKC)
+    set(OWL_${part} ${OWL3D_SHADERS} CACHE BOOL "owl-stl, for the shaders" FORCE)
 endforeach()
 foreach(format IN ITEMS GIF WEBP AVIF JXL RAW SVG)
     set(OWL_IMAGE_${format} OFF CACHE BOOL "owl-stl: no such picture here" FORCE)
 endforeach()
+# What the pictures come in, where there is one (the user, 2026-12-26: "é para
+# usar EXR"): the machine's OpenEXR.
+set(OWL_IMAGE_EXR ${OWL3D_TOOLS} CACHE BOOL "owl-stl, for the tools" FORCE)
+# glTF's JSON, read by reflect-cpp.
+if(OWL3D_TOOLS)
+    FetchContent_Declare(reflectcpp
+        GIT_REPOSITORY https://github.com/getml/reflect-cpp.git
+        GIT_TAG eb82ef6d1814b7907f467cf5e2ee8421bd77135c # v0.26.0
+        EXCLUDE_FROM_ALL
+        SYSTEM
+        OVERRIDE_FIND_PACKAGE)
+    FetchContent_MakeAvailable(reflectcpp)
+endif()
 # owl-stl keeps the commit of its vkl in the cache: without this, a build
 # folder from before would go on with the old one.
 unset(OWL_VKL_COMMIT CACHE)

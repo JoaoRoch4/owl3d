@@ -17,9 +17,9 @@
 #include <memory>
 #include <span>
 
-namespace owl3d {
+#include "model.h"
 
-class Solid;
+namespace owl3d {
 
 /**
  * The demo's world (the user, 2026-12-24: "você abre um cubo que dá para

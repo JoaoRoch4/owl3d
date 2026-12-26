@@ -12,13 +12,18 @@ namespace owl3d {
 
 namespace {
 
-/** A shader's text, cube_world.glsl in the place of its #include. */
-std::string sourceOf(const QString& name) {
+/** A shader's text, each file it includes in the place of that line, and
+ * the shape's number in shape_skin.glsl. */
+std::string sourceOf(const QString& name, Shape shape) {
   const QString folder = QStringLiteral(":/shaders/");
   QByteArray text = bytesOf(folder + name);
+  for (const char* part : {"cube_world.glsl", "shape_skin.glsl"}) {
+    text.replace(QByteArray("#include \"") + part + '"',
+                 bytesOf(folder + QString::fromLatin1(part)));
+  }
   return text
-      .replace("#include \"cube_world.glsl\"",
-               bytesOf(folder + QStringLiteral("cube_world.glsl")))
+      .replace("#define SHAPE 0",
+               "#define SHAPE " + QByteArray::number(static_cast<int>(shape)))
       .toStdString();
 }
 
@@ -39,18 +44,32 @@ QByteArray bytesOf(const QString& path) {
 owl::gl::Result<Pipeline> pipelineOf(const QString& vertex,
                                      const QString& fragment,
                                      const owl::gl::DrawState& state,
-                                     const std::string& name) {
+                                     const std::string& name, Shape shape) {
   auto first = owl::gl::shader<owl::gl::Stage::vertex>::from_text(
-      sourceOf(vertex), vertex.toStdString());
+      sourceOf(vertex, shape), vertex.toStdString());
   if (!first) return std::unexpected(first.error());
   auto second = owl::gl::shader<owl::gl::Stage::fragment>::from_text(
-      sourceOf(fragment), fragment.toStdString());
+      sourceOf(fragment, shape), fragment.toStdString());
   if (!second) return std::unexpected(second.error());
   return Pipeline::create({.vertex = std::move(*first),
                            .fragment = std::move(*second),
                            .state = state,
                            .name = name});
 }
+
+namespace {
+
+owl::gl::Result<Material> materialOf(std::span<const std::byte> color,
+                                     std::span<const std::byte> normal,
+                                     std::span<const std::byte> arm) {
+  owl::pbr::Device<kApi> device;
+  return Material::create(device, {.color = {.bytes = color},
+                                   .normal = {.bytes = normal},
+                                   .arm = {.bytes = arm}})
+      .transform_error(&glError);
+}
+
+}  // namespace
 
 owl::gl::Result<Material> materialOf(const QString& name) {
   const auto file = [&](const char* what) {
@@ -60,14 +79,14 @@ owl::gl::Result<Material> materialOf(const QString& name) {
   const QByteArray color = file("color");
   const QByteArray normal = file("normal");
   const QByteArray arm = file("arm");
-  const auto picture = [](const QByteArray& ktx2) {
-    return owl::pbr::Picture{.bytes = std::as_bytes(std::span(ktx2))};
+  const auto bytes = [](const QByteArray& ktx2) {
+    return std::as_bytes(std::span(ktx2));
   };
-  owl::pbr::Device<kApi> device;
-  return Material::create(device, {.color = picture(color),
-                                   .normal = picture(normal),
-                                   .arm = picture(arm)})
-      .transform_error(&glError);
+  return materialOf(bytes(color), bytes(normal), bytes(arm));
+}
+
+owl::gl::Result<Material> materialOf(const owl::model::Pictures& pictures) {
+  return materialOf(pictures.color, pictures.normal, pictures.arm);
 }
 
 owl::gl::Error glError(owl::pbr::Error error) {

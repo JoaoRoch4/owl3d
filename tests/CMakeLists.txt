@@ -8,13 +8,18 @@ foreach(name IN ITEMS cubeworld environment model scene)
     target_link_libraries(tst_${name} PRIVATE Qt6::Test)
     add_test(NAME ${name} COMMAND tst_${name})
 endforeach()
-# What tools/assets reads and bakes needs nothing of OWL3D_TOOLS'.
-set(assets ${PROJECT_SOURCE_DIR}/tools/assets)
-qt_add_executable(tst_assets tst_assets.cpp ${assets}/bake.cpp
-    ${assets}/gltf.cpp)
-target_include_directories(tst_assets PRIVATE ${assets})
-target_link_libraries(tst_assets PRIVATE owl3d_scene Qt6::Test)
-add_test(NAME assets COMMAND tst_assets)
+qt_add_executable(tst_str tst_str.cpp)
+target_link_libraries(tst_str PRIVATE owl::owl owl::qt-core Qt6::Test)
+add_test(NAME str COMMAND tst_str)
+# What makes the models and the textures, owl-stl's: its tests are where it is
+# used.
+if(OWL3D_TOOLS)
+    foreach(name IN ITEMS assets exr)
+        qt_add_executable(tst_${name} tst_${name}.cpp)
+        target_link_libraries(tst_${name} PRIVATE owl::bake Qt6::Test)
+        add_test(NAME ${name} COMMAND tst_${name})
+    endforeach()
+endif()
 target_compile_definitions(tst_environment PRIVATE
     DEMO_TEXTURES="${PROJECT_SOURCE_DIR}/textures")
 # It draws: on a screen (xvfb-run) with its OpenGL.
