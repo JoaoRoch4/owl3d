@@ -66,7 +66,7 @@ struct Look {
    * were made for (owl-stl, tools/assets/README.md). */
   float relief = 0;
 };
-/** The user's: the glass, the stone, and on 2026-12-26 seven materials more,
+/** The user's: the glass, the stone, and on 2026-12-26 nine materials more,
  * the compressor ("Adicione esse modelo no owl3d") and five models ("Baixa
  * alguns modelos 3d"), all of Poly Haven's. */
 constexpr std::array kLooks{
@@ -97,6 +97,12 @@ constexpr std::array kLooks{
     Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Whitewashed brick"),
          .pictures = "whitewashed",
          .relief = 0.055F},
+    Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Barrel wood"),
+         .pictures = "wood",
+         .relief = 0.03F},
+    Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Marble cliff"),
+         .pictures = "cliff",
+         .relief = 0.12F},
     Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Air compressor"),
          .kind = Look::Kind::kModel,
          .pictures = "compressor"},

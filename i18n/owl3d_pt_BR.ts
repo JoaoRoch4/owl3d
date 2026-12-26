@@ -235,6 +235,14 @@
         <translation>Tijolo caiado</translation>
     </message>
     <message>
+        <source>Barrel wood</source>
+        <translation>Madeira de barril</translation>
+    </message>
+    <message>
+        <source>Marble cliff</source>
+        <translation>Penhasco de mármore</translation>
+    </message>
+    <message>
         <source>Treasure chest</source>
         <translation>Baú do tesouro</translation>
     </message>

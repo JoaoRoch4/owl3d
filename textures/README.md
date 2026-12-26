@@ -30,12 +30,14 @@ the source, not them.
 |---|---|---|---|
 | `brick` | [Broken Brick Wall](https://polyhaven.com/a/broken_brick_wall) | Amal Kumar | 0.1 |
 | `checkered` | [Checkered Pavement Tiles](https://polyhaven.com/a/checkered_pavement_tiles) | Amal Kumar | 0.025 |
+| `cliff` | [Marble Cliff 03](https://polyhaven.com/a/marble_cliff_03) | Amal Kumar | 0.12 |
 | `herringbone` | [Herringbone Concrete Tile 03](https://polyhaven.com/a/herringbone_concrete_tile_03) | Charlotte Baglioni | 0.045 |
 | `pavement` | [Brick Pavement 04](https://polyhaven.com/a/brick_pavement_04) | Charlotte Baglioni | 0.04 |
 | `rock` | [Dark Rock 02](https://polyhaven.com/a/dark_rock_02) | Amal Kumar | 0.06 |
 | `terracotta` | [Patterned Terracotta Tiling](https://polyhaven.com/a/patterned_terracotta_tiling) | Amal Kumar | 0.02 |
 | `tiles` | [Floor Tiles 08](https://polyhaven.com/a/floor_tiles_08) | Rob Tuytel | 0.03 |
 | `whitewashed` | [Whitewashed Brick](https://polyhaven.com/a/whitewashed_brick) | Charlotte Baglioni | 0.055 |
+| `wood` | [Wooden Barrel](https://polyhaven.com/a/wooden_barrel) | Dimitrios Savva | 0.03 |
 
 The relief is how deep the lowest crack is, in units, the cube being 2 wide.
 The tool bakes the occlusion for it, so it is the same as `Look::relief` in
@@ -43,7 +45,7 @@ The tool bakes the occlusion for it, so it is the same as `Look::relief` in
 
 The stone's are 1K, from vkl's cube (`tests/examples/qml_cube/textures` of
 Upper-Level-Vulkan), with its heights from Poly Haven; the others are 2K, sent
-by the user on 2026-12-26 as `.blend` files.
+by the user on 2026-12-26 as `.blend` files (`cliff` and `wood` in 4K, made 2K).
 
 A new material also needs a line in `kLooks` (`src/cubeview.cpp`), its name in
 `i18n/owl3d_pt_BR.ts`, and its author in the table above and in the app's credits
