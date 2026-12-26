@@ -21,6 +21,7 @@ Fale português com o usuário. Código e comentários em inglês; commits em po
 - **Sem buffer de profundidade:** `CubeWorld::order()` diz o que vem antes e depois do cubo. Um modelo precisa de um: é desenhado à parte, num `owl::pbr::Canvas`, e posto sobre o lugar (`ModelPainter`).
 - **Os `skins.*.gles` são gerados:** mude o `shaders/slang/skins.slang` e rode o `owl3d-assets shaders` (`tools/assets/README.md`).
 - **A profundidade do relevo está em dois lugares:** o `kLooks` do `cubeview.cpp` e a textura `_arm`, cuja oclusão foi calculada para ela.
+- **As formas** (o usuário, 2026-12-26: "adiciona mais formas") estão em dois lugares, com os mesmos números: a função de cada uma no `src/shape.cpp` e, para o vidro, no `shaders/shape_skin.glsl`. Uma nova é uma linha no `kKinds`, o `#elif` dela, e o nome no `.ts`. O cubo continua à parte, com os shaders dele. Só o anel não é convexo: nele o vidro anda em passos curtos.
 - **Vidro sobre a cena: `backdrop: null`.** O desfoque a desenharia duas vezes por quadro.
 - Os avisos "QML import could not be resolved" do empacotamento são dos módulos que já estão dentro do app, e dos exemplos das bibliotecas em `build/`.
 

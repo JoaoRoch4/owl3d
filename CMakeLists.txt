@@ -36,9 +36,10 @@ qt_add_qml_module(owl3d_scene
     QML_FILES qml/Main.qml qml/Scene.qml qml/SettingsWindow.qml
         qml/CreditsPage.qml
     RESOURCES qml/icons/sun.svg qml/icons/moon.svg qml/icons/cube.svg
-        qml/icons/settings.svg
+        qml/icons/shapes.svg qml/icons/settings.svg
     SOURCES src/cubeview.cpp src/cubeview.h src/cubeworld.cpp src/cubeworld.h
         src/environment.cpp src/environment.h src/solid.cpp src/solid.h
+        src/shape.cpp src/shape.h
         src/model.cpp src/model.h src/drawparts.cpp src/drawparts.h
         src/modelpainter.cpp src/modelpainter.h
         src/apptabs.cpp src/apptabs.h src/appinfo.cpp src/appinfo.h

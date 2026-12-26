@@ -6,11 +6,13 @@
 //
 // SPDX-License-Identifier: BSD-3-Clause
 //
-// The cube of glass (the user, 2026-12-25: "faz com material de vidro").
-// Each pixel follows its ray of light back: some of it is mirrored by the
-// skin, the rest bends in, crosses the cube, and at each wall it meets, some
-// goes out to the place and the rest stays inside.
+// The cube of glass (the user, 2026-12-25: "faz com material de vidro"), and
+// the other shapes of it (shape_skin.glsl). Each pixel follows its ray of
+// light back: some of it is mirrored by the skin, the rest bends in, crosses
+// the shape, and at each wall it meets, some goes out to the place and the
+// rest stays inside.
 #include "cube_world.glsl"
+#include "shape_skin.glsl"
 
 layout(binding = 4) uniform sampler2D place_map;
 layout(binding = 5) uniform sampler2D behind_map;  // The confetti behind the cube, alone.
@@ -22,25 +24,6 @@ const float kGlass = 1.5;                       // How much it bends light.
 const float kSpread = 0.008;                    // More for blue, less for red.
 const vec3 kDims = vec3(0.13, 0.045, 0.06);     // A little of each colour, a unit: thick glass is green.
 const int kWalls = 3;                           // As many as a ray is followed to.
-
-// The way out from at, on the skin or near it (CubeWorld::outward).
-vec3 outward(vec3 at) {
-  float even = kHalf - kRound;
-  return normalize(at - clamp(at, -even, even));
-}
-
-// How far it is from inside to the skin along way: to the sharp cube's face,
-// then back to the round one's. outside() is convex, so Newton's steps never
-// pass it.
-float crossing(vec3 from, vec3 way) {
-  vec3 faces = (kHalf - from * sign(way)) / max(abs(way), 1e-5);
-  float far = min(faces.x, min(faces.y, faces.z));
-  for (int i = 0; i < 4; ++i) {
-    vec3 at = from + way * far;
-    far -= outside(at) / max(dot(outward(at), way), 0.05);
-  }
-  return max(far, 0.0);
-}
 
 // Schlick, from the angle on the air's side.
 float mirroredShare(float cosine) { return 0.04 + 0.96 * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0); }
@@ -105,6 +88,10 @@ void main() {
   // What is still inside comes from everywhere.
   light += left * wallFacing(turn * way);
 
+#if SHAPE == 0
   // Its outline fades over the last pixel, as the stone's.
   pixel = shown(light, smoothstep(0.0, max(1.5 * fwidth(edge), 1e-4), edge));
+#else
+  pixel = shown(light, 1.0);  // Its picture has several samples a pixel.
+#endif
 }

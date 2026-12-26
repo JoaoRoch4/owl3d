@@ -35,13 +35,13 @@ What the choices stand for: texels a side, 0 for off; samples a pixel, 1 for no 
 
 #### void setMostSamples(std::uint32_t most)
 
-Told by `CubeView` once the GPU is known. A choice above it shows and counts as the most there is, and comes back on a GPU that has it.
+Told by `CubeView` once the GPU is known. A choice above it shows as the most there is, and `samples()` still says what was chosen: `ModelPainter` draws with what the GPU has.
 
 ## What each one costs
 
-- The shadows' picture is drawn again each frame and takes 8 bytes a texel: 4096 is 128 MB. It is the compressor's; the cube has its own way of casting shadows, which Off takes away too.
+- The shadows' picture is drawn again each frame and takes 8 bytes a texel: 4096 is 128 MB. It is the compressor's and the shapes'; the cube has its own way of casting shadows, which Off takes away too.
 - The occlusion is baked in the textures: a coarse one looks softer and is no faster.
-- The samples are the compressor's. The cube's edges are smoothed by its shaders.
+- The samples are the compressor's and the shapes'. The cube's edges are smoothed by its shaders.
 
 ## Ownership and lifecycle
 

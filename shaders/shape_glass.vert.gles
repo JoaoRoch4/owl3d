@@ -1,0 +1,17 @@
+// vkg 1
+// vkg stage vertex
+// vkg binding world uniform_buffer 3 World
+//
+// SPDX-License-Identifier: BSD-3-Clause
+//
+// A shape of glass, by its triangles (owl::pbr's Vertex), into the picture
+// it is drawn apart in: cube_glass.frag does the rest.
+#include "cube_world.glsl"
+
+layout(location = 0) in vec4 at;       // Of the model's reach.
+layout(location = 0) out vec3 place;   // In the world.
+
+void main() {
+  place = (world.world_from_cube * vec4(at.xyz * world.shape.x, 1.0)).xyz;
+  gl_Position = world.view_from_world * vec4(place, 1.0);
+}

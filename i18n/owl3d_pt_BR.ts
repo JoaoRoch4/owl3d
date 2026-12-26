@@ -67,6 +67,10 @@
 <context>
     <name>Scene</name>
     <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>%1, under falling confetti</source>
         <translation>%1, sob confete caindo</translation>
     </message>
@@ -89,6 +93,10 @@
     <message>
         <source>What to look at</source>
         <translation>O que olhar</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Forma</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -114,8 +122,12 @@
         <translation>Resolução da sombra</translation>
     </message>
     <message>
-        <source>The compressor&apos;s shadows. Off takes the cube&apos;s away too.</source>
-        <translation>As sombras do compressor. Desligada, tira as do cubo também.</translation>
+        <source>How sharp they are. The cube&apos;s always are; Off takes those away too.</source>
+        <translation>O quanto são nítidas. As do cubo sempre são; Desligado tira as dele também.</translation>
+    </message>
+    <message>
+        <source>How smooth the edges are. The cube&apos;s always are.</source>
+        <translation>O quanto as bordas são lisas. As do cubo sempre são.</translation>
     </message>
     <message>
         <source>Ambient occlusion resolution</source>
@@ -128,10 +140,6 @@
     <message>
         <source>Anti-aliasing</source>
         <translation>Anti-aliasing</translation>
-    </message>
-    <message>
-        <source>The compressor&apos;s edges. The cube&apos;s are always smooth.</source>
-        <translation>As bordas do compressor. As do cubo são sempre lisas.</translation>
     </message>
     <message>
         <source>Copied: %1</source>
@@ -220,6 +228,37 @@
     <message>
         <source>Off</source>
         <translation>Desligado</translation>
+    </message>
+</context>
+<context>
+    <name>owl3d::Shape</name>
+    <message>
+        <source>Cube</source>
+        <translation>Cubo</translation>
+    </message>
+    <message>
+        <source>Ball</source>
+        <translation>Esfera</translation>
+    </message>
+    <message>
+        <source>Cylinder</source>
+        <translation>Cilindro</translation>
+    </message>
+    <message>
+        <source>Capsule</source>
+        <translation>Cápsula</translation>
+    </message>
+    <message>
+        <source>Ring</source>
+        <translation>Anel</translation>
+    </message>
+    <message>
+        <source>Pyramid</source>
+        <translation>Pirâmide</translation>
+    </message>
+    <message>
+        <source>Octahedron</source>
+        <translation>Octaedro</translation>
     </message>
 </context>
 </TS>

@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <optional>
 #include <utility>
+#include <variant>
 
 #include "drawparts.h"
 
@@ -18,9 +19,11 @@ namespace owl3d {
 struct Model;
 
 /**
- * A model and the confetti around it, in the light of the place and with the
- * sun's shadows: owl::pbr's Renderer, with the app's confetti among what it
- * draws. Unlike the cube, no order of drawing hides what is behind a model:
+ * A model, or a shape (shape.h), and the confetti around it, in the light of
+ * the place and with the sun's shadows: owl::pbr's Renderer, with the app's
+ * confetti among what it draws. A shape may be of glass instead, by the
+ * app's own shader. Unlike the cube, no order of drawing hides what is behind
+ * a model:
  * it needs a depth buffer, and Qt Quick's own is Qt's. So they are drawn
  * apart, in the Renderer's Canvas, and laid over the place. In Qt's context,
  * on the render thread; Qt's framebuffer is bound again after each call.
@@ -34,18 +37,22 @@ class ModelPainter {
     std::uint32_t pieces;   /**< So much of the confetti. */
   };
 
-  /** pictures: the material's name (materialOf()). */
-  [[nodiscard]] static owl::gl::Result<ModelPainter> create(
-      const Model& model, const QString& pictures);
+  /** What it wears: a material, by its name (materialOf()), or glass, which
+   * is made for a shape. */
+  using Skin = std::variant<QString, Shape>;
+  [[nodiscard]] static owl::gl::Result<ModelPainter> create(const Model& model,
+                                                            const Skin& skin);
+
+  /** Whether draw() needs the confetti behind it, for the glass to bend. */
+  [[nodiscard]] bool bends() const { return glass_.has_value(); }
 
   /** Draws them in a picture of that size, in pixels. block: world, for the
-   * confetti's own shaders. place: the place's light. */
-  [[nodiscard]] owl::gl::Result<void> draw(const World& world,
-                                           const owl::gl::Buffer& block,
-                                           const owl::gl::Texture& place,
-                                           std::uint32_t width,
-                                           std::uint32_t height,
-                                           const Detail& detail);
+   * app's own shaders. place: the place's light. behind: the confetti behind
+   * it alone, if bends(). */
+  [[nodiscard]] owl::gl::Result<void> draw(
+      const World& world, const owl::gl::Buffer& block,
+      const owl::gl::Texture& place, const owl::gl::Texture* behind,
+      std::uint32_t width, std::uint32_t height, const Detail& detail);
 
   /** The picture draw() made, over what is in the framebuffer. */
   [[nodiscard]] owl::gl::Result<void> lay(const owl::gl::Buffer& block,
@@ -70,13 +77,13 @@ class ModelPainter {
     [[nodiscard]] static owl::gl::Result<Pipelines> make();
   };
 
-  ModelPainter(Renderer renderer, Mesh mesh, Material material,
-               Pipelines pipelines, float reach)
+  ModelPainter(Renderer renderer, Mesh mesh, std::optional<Material> material,
+               std::optional<Pipeline> glass, Pipelines pipelines)
       : renderer_(std::move(renderer)),
         mesh_(std::move(mesh)),
         material_(std::move(material)),
-        pipelines_(std::move(pipelines)),
-        reach_(reach) {}
+        glass_(std::move(glass)),
+        pipelines_(std::move(pipelines)) {}
 
   /** The canvas and the sun's picture as asked for: new ones when that
    * changes. */
@@ -87,9 +94,10 @@ class ModelPainter {
 
   Renderer renderer_;
   Mesh mesh_;
-  Material material_;
+  // One of the two.
+  std::optional<Material> material_;
+  std::optional<Pipeline> glass_;
   Pipelines pipelines_;
-  float reach_; /**< Model::reach. */
   std::optional<ShadowMap> sun_;
   std::uint32_t sun_side_ = 0; /**< As asked for: the GPU may have less. */
   std::optional<Canvas> canvas_;

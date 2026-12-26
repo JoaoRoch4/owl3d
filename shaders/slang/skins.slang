@@ -32,6 +32,7 @@ struct World {
   Piece pieces[kPieces];
   column_major float4x4 sun_from_world;  // -1 to 1, y up; its depth 0 to 1.
   float4 skin;  // x: times the picture's color; y: the relief; z: 0, no shadows; w: pbr::openAt's side.
+  float4 shape;
 };
 [[vk::binding(3)]] ConstantBuffer<World> world;
 

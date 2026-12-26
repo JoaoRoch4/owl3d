@@ -12,13 +12,18 @@ namespace owl3d {
 
 namespace {
 
-/** A shader's text, cube_world.glsl in the place of its #include. */
-std::string sourceOf(const QString& name) {
+/** A shader's text, each file it includes in the place of that line, and
+ * the shape's number in shape_skin.glsl. */
+std::string sourceOf(const QString& name, Shape shape) {
   const QString folder = QStringLiteral(":/shaders/");
   QByteArray text = bytesOf(folder + name);
+  for (const char* part : {"cube_world.glsl", "shape_skin.glsl"}) {
+    text.replace(QByteArray("#include \"") + part + '"',
+                 bytesOf(folder + QString::fromLatin1(part)));
+  }
   return text
-      .replace("#include \"cube_world.glsl\"",
-               bytesOf(folder + QStringLiteral("cube_world.glsl")))
+      .replace("#define SHAPE 0",
+               "#define SHAPE " + QByteArray::number(static_cast<int>(shape)))
       .toStdString();
 }
 
@@ -39,12 +44,12 @@ QByteArray bytesOf(const QString& path) {
 owl::gl::Result<Pipeline> pipelineOf(const QString& vertex,
                                      const QString& fragment,
                                      const owl::gl::DrawState& state,
-                                     const std::string& name) {
+                                     const std::string& name, Shape shape) {
   auto first = owl::gl::shader<owl::gl::Stage::vertex>::from_text(
-      sourceOf(vertex), vertex.toStdString());
+      sourceOf(vertex, shape), vertex.toStdString());
   if (!first) return std::unexpected(first.error());
   auto second = owl::gl::shader<owl::gl::Stage::fragment>::from_text(
-      sourceOf(fragment), fragment.toStdString());
+      sourceOf(fragment, shape), fragment.toStdString());
   if (!second) return std::unexpected(second.error());
   return Pipeline::create({.vertex = std::move(*first),
                            .fragment = std::move(*second),

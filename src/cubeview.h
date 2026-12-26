@@ -39,11 +39,17 @@ class CubeView : public QQuickItem {
   Q_PROPERTY(bool ready READ ready NOTIFY readyChanged FINAL)
   /** Which place: at first, the one the hour asks for. */
   Q_PROPERTY(bool night READ night WRITE setNight NOTIFY nightChanged FINAL)
-  /** What can be under the confetti, by its name: the cube, of glass or of
-   * one of the materials, or a model. */
+  /** What can be under the confetti, by its name: a shape, of glass or of one
+   * of the materials, or a model. */
   Q_PROPERTY(QStringList looks READ looks CONSTANT FINAL)
   /** Which of looks is; at first the glass (the user, 2026-12-25). */
   Q_PROPERTY(int look READ look WRITE setLook NOTIFY lookChanged FINAL)
+  /** The shapes a material or the glass can have, by their names. */
+  Q_PROPERTY(QStringList shapes READ shapes CONSTANT FINAL)
+  /** Which of shapes is; at first the cube. */
+  Q_PROPERTY(int shape READ shape WRITE setShape NOTIFY shapeChanged FINAL)
+  /** Whether what is looked at has the shape: a model has its own. */
+  Q_PROPERTY(bool shaped READ shaped NOTIFY lookChanged FINAL)
   /** The GPU and its OpenGL ES, once it drew. */
   Q_PROPERTY(QString driver READ driver NOTIFY driverChanged FINAL)
 
@@ -51,12 +57,16 @@ class CubeView : public QQuickItem {
   explicit CubeView(QQuickItem* parent = nullptr);
 
   bool drawn() const { return drawn_; }
-  bool ready() const { return model_ != nullptr && place_ != nullptr; }
+  bool ready() const { return compressor_ != nullptr && place_ != nullptr; }
   bool night() const { return night_; }
   void setNight(bool night);
   static QStringList looks();
   int look() const { return look_; }
   void setLook(int look);
+  static QStringList shapes();
+  int shape() const { return shape_; }
+  void setShape(int shape);
+  bool shaped() const;
   QString driver() const { return driver_; }
   /** Whether it is dark at that hour of the day. */
   static bool darkAt(int hour) { return hour < 6 || hour >= 18; }
@@ -77,6 +87,7 @@ class CubeView : public QQuickItem {
   void readyChanged();
   void nightChanged();
   void lookChanged();
+  void shapeChanged();
   void driverChanged();
 
  protected:
@@ -89,15 +100,19 @@ class CubeView : public QQuickItem {
   void findOut();
   /** Reads night_'s place, off this thread. */
   void goThere();
+  /** What is in the cube's place; none if it is there. */
+  std::shared_ptr<const Model> model() const;
   /** What the confetti lands on is what is looked at. */
   void settle();
   void refuse(const char* why);
 
   CubeWorld world_;
-  std::shared_ptr<const Model> model_;
+  std::shared_ptr<const Model> compressor_;
+  std::shared_ptr<const Model> shaped_; /**< shape_'s; none for the cube. */
   std::shared_ptr<const Environment> place_;
   bool night_;
   int look_ = 0;
+  int shape_ = 0;
   QString driver_;
   bool drawn_ = false;
   bool refused_ = false;

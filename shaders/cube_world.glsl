@@ -29,6 +29,7 @@ layout(std140, binding = 3) uniform World {
   Piece pieces[kPieces];
   mat4 sun_from_world;   // These two are slang/skins.slang's.
   vec4 skin;
+  vec4 shape;            // x: Model::reach.
 } world;
 
 // The place, from its HDRI (environment.h): two turns side by side, rougher

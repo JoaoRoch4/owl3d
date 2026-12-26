@@ -3,7 +3,8 @@
 #
 # The app in an Android emulator, as a person uses it: opened, turned, taken to
 # the other place, made of stone and of brick, the compressor in the cube's
-# place, its shadows chosen in the settings, and these closed by Back.
+# place, its shadows chosen in the settings, and these closed by Back; then two
+# other shapes, of glass and of stone.
 # Writes a picture of each step and logcat into <out>.
 #
 #   tools/emulator.sh <apk> <out>      ($IMAGE: the system image; needs KVM)
@@ -165,9 +166,9 @@ tap() {
   fail "nothing named $* on the screen"
 }
 
-# look <name> <picture>: that one, out of the menu.
+# look <name> <picture> [<menu>]: that one, out of the menu.
 look() {
-  tap 'What to look at'
+  tap "${3:-What to look at}"
   sleep 2
   tap "$1"
   sleep 15 # Its textures and its shaders, by translated code.
@@ -201,6 +202,10 @@ sleep 3
 adb shell input keyevent KEYCODE_BACK
 sleep 5
 shot 10-back
+look Glass 11-glass
+look Ring 12-glass-ring Shape
+look Ball 13-glass-ball Shape
+look Stone 14-stone-ball
 adb shell dumpsys gfxinfo "$pkg" > "$out/gfxinfo.txt" || true
 sleep 1
 
@@ -209,7 +214,7 @@ if grep -E 'owl3d: (not drawn|the .* read)|FATAL EXCEPTION|Fatal signal' "$out/l
   fail 'see the lines above'
 fi
 # The middle of the screen is the cube's, and never close to one flat color.
-for step in 1-open 3-other-place 4-stone 5-brick 6-compressor 10-back; do
+for step in 1-open 3-other-place 4-stone 5-brick 6-compressor 10-back 12-glass-ring 13-glass-ball 14-stone-ball; do
   colors=$(convert "$out/$step.png" -gravity center -crop '50%x40%+0+0' +repage -format %k info:)
   echo "$step: $colors colors in the middle"
   [ "$colors" -gt 2000 ] || fail "$step is nearly one color: the cube was not drawn"

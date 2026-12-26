@@ -15,6 +15,7 @@
 #include <string>
 
 #include "cubeworld.h"
+#include "shape.h"
 
 // What the drawings share, the cube's (cubeview.cpp) and the models'
 // (modelpainter.cpp): the block every shader reads, and the shaders and the
@@ -49,8 +50,9 @@ struct World {
   /** x: times its picture's color; y: a wall's relief; z: 0 for no shadows;
    * w: the ambient occlusion's side (Quality). */
   Vec4 skin;
+  Vec4 shape; /**< x: Model::reach, of a model or of a shape. */
 };
-static_assert(sizeof(World) == 448 + (48 * CubeWorld::kPieces) + 80);
+static_assert(sizeof(World) == 448 + (48 * CubeWorld::kPieces) + 96);
 /** The least an OpenGL ES 3 driver holds in a block. */
 static_assert(sizeof(World) <= 16384);
 
@@ -71,10 +73,12 @@ constexpr std::uint32_t kQuadVertices = 6;
  * compresses what shrinks); empty if there is none. */
 [[nodiscard]] QByteArray bytesOf(const QString& path);
 
-/** The program of two of shaders/'s files; name is for its errors. */
+/** The program of two of shaders/'s files; name is for its errors. shape: the
+ * one it is for, where they include shape_skin.glsl. */
 [[nodiscard]] owl::gl::Result<Pipeline> pipelineOf(
     const QString& vertex, const QString& fragment,
-    const owl::gl::DrawState& state, const std::string& name);
+    const owl::gl::DrawState& state, const std::string& name,
+    Shape shape = Shape::kCube);
 
 /** name_color.ktx2, name_normal.ktx2 and name_arm.ktx2, of the demo's
  * resources, on the GPU: in ASTC if it samples it. */

@@ -123,7 +123,7 @@ void Quality::setSmoothing(int which) {
   choose(smoothing_, which, std::ssize(kSamples));
 }
 
-std::uint32_t Quality::samples() const { return at(kSamples, smoothing()); }
+std::uint32_t Quality::samples() const { return at(kSamples, smoothing_); }
 
 void Quality::setSamples(std::uint32_t samples) {
   setSmoothing(placeOf(kSamples, samples));

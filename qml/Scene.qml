@@ -18,15 +18,63 @@ BackScope {
     canGoBack: settings.shown
     onGoBack: settings.shown = false
 
+    // What is on the screen: "Stone", and its shape if it isn't the cube.
+    readonly property string seen: cube.shaped && cube.shape > 0
+                                   ? qsTr("%1, %2").arg(cube.looks[cube.look]).arg(cube.shapes[cube.shape])
+                                   : cube.looks[cube.look]
+
+    // A button that opens a menu of names, one of them chosen.
+    component ChoiceButton: CircleButton {
+        id: button
+
+        property list<string> names
+        property int current: 0
+
+        signal picked(int index)
+
+        tint: "white"
+        active: menu.visible
+        onClicked: menu.open()
+
+        SmoothMenu {
+            id: menu
+
+            objectName: button.objectName + "-menu"
+            y: button.height + 4
+            // No blur behind it: the cube would be drawn twice.
+            background: GlassSurface {
+                implicitWidth: 220
+                draw: menu.draw
+                still: menu.opened
+            }
+
+            Repeater {
+                model: button.names
+
+                MenuItem {
+                    id: choice
+
+                    required property string modelData
+                    required property int index
+
+                    objectName: button.objectName + "-" + choice.index
+                    text: choice.modelData
+                    checkable: true
+                    checked: choice.index === button.current
+                    onTriggered: button.picked(choice.index)
+                }
+            }
+        }
+    }
+
     CubeView {
         id: cube
 
         objectName: "cubeView"
         anchors.fill: parent
         Accessible.role: Accessible.Graphic
-        Accessible.name: Quality.particles
-                         ? qsTr("%1, under falling confetti").arg(cube.looks[cube.look])
-                         : cube.looks[cube.look]
+        Accessible.name: Quality.particles ? qsTr("%1, under falling confetti").arg(root.seen)
+                                           : root.seen
 
         // Time goes by while the cube is seen.
         FrameAnimation {
@@ -132,46 +180,25 @@ BackScope {
             onClicked: cube.night = !cube.night
         }
 
-        // What is under the confetti: the cube's materials, and the model.
-        CircleButton {
-            id: lookButton
-
-            objectName: "cubeLook"
+        // What is under the confetti: the materials, and the model.
+        ChoiceButton {
+            objectName: "look"
             source: Qt.resolvedUrl("icons/cube.svg")
-            tint: "white"
-            active: lookMenu.visible
             Accessible.name: qsTr("What to look at")
-            onClicked: lookMenu.open()
+            names: cube.looks
+            current: cube.look
+            onPicked: (index) => cube.look = index
+        }
 
-            SmoothMenu {
-                id: lookMenu
-
-                objectName: "lookMenu"
-                y: lookButton.height + 4
-                // No blur behind it: the cube would be drawn twice.
-                background: GlassSurface {
-                    implicitWidth: 220
-                    draw: lookMenu.draw
-                    still: lookMenu.opened
-                }
-
-                Repeater {
-                    model: cube.looks
-
-                    MenuItem {
-                        id: choice
-
-                        required property string modelData
-                        required property int index
-
-                        objectName: "look-" + choice.index
-                        text: choice.modelData
-                        checkable: true
-                        checked: choice.index === cube.look
-                        onTriggered: cube.look = choice.index
-                    }
-                }
-            }
+        // What a material is the skin of; the model has its own shape.
+        ChoiceButton {
+            objectName: "shape"
+            visible: cube.shaped
+            source: Qt.resolvedUrl("icons/shapes.svg")
+            Accessible.name: qsTr("Shape")
+            names: cube.shapes
+            current: cube.shape
+            onPicked: (index) => cube.shape = index
         }
     }
 

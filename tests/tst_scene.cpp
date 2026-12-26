@@ -151,6 +151,50 @@ class TestScene : public QObject {
     QVERIFY(cube_->drawn());
   }
 
+  // Each shape, of glass and of brick: another picture than the cube's, and
+  // the confetti lands on it.
+  void theMenuChangesTheShape_data() {
+    QTest::addColumn<int>("shape");
+    QTest::addColumn<int>("look");
+    for (int shape = 1; shape < CubeView::shapes().size(); ++shape) {
+      const QByteArray name = CubeView::shapes().at(shape).toLatin1();
+      QTest::newRow(name + " of glass") << shape << 0;
+      QTest::newRow(name + " of brick") << shape << 8;
+    }
+  }
+  void theMenuChangesTheShape() {
+    QFETCH(const int, shape);
+    QFETCH(const int, look);
+    Quality::instance()->setParticles(false);
+    if (look != 0) choose(look);
+    QTest::qWait(200);
+    const QImage before = picture({});
+    choose(shape, "shape");
+    QCOMPARE(cube_->shape(), shape);
+    QTRY_VERIFY(cube_->world().order().behind == 0);
+    Quality::instance()->setParticles(true);
+    QTest::qWait(300);
+    const QImage after = picture(QString("shape-%1-%2").arg(shape).arg(look));
+    QVERIFY(difference(before, after) > 0.03);
+    QVERIFY(cube_->drawn());
+    // Back to the cube, which has its own way of being drawn.
+    choose(0, "shape");
+    Quality::instance()->setParticles(false);
+    QTest::qWait(200);
+    QVERIFY(cube_->drawn());
+  }
+
+  void aModelHasNoOtherShape() {
+    QVERIFY(item("shape")->isVisible());
+    choose(1);
+    QVERIFY(!item("shape")->isVisible());
+    choose(2);
+    QVERIFY(item("shape")->isVisible());
+    cube_->setShape(-1);
+    cube_->setShape(static_cast<int>(CubeView::shapes().size()));
+    QCOMPARE(cube_->shape(), 0);
+  }
+
   void aLookThatIsNotThereChangesNothing() {
     cube_->setLook(-1);
     cube_->setLook(static_cast<int>(CubeView::looks().size()));
@@ -264,16 +308,28 @@ class TestScene : public QObject {
   void theQualityOffersWhatTheGpuHas() {
     auto* const quality = Quality::instance();
     QTRY_VERIFY(!cube_->driver().isEmpty());
-    quality->setSamples(8);
-    quality->setMostSamples(4);
-    QCOMPARE(quality->smoothingNames().size(), 3);
-    QCOMPARE(quality->samples(), 4U);
+    openGraphics();
+    const auto shown = [this] {
+      return item("smoothing-combo")->property("displayText").toString();
+    };
+    QCOMPARE(shown(), "MSAA 4×");
+    // The list changes, and the choice doesn't: in Android's emulator the
+    // combo went back to its first name (2026-12-26).
     quality->setMostSamples(8);
     QCOMPARE(quality->smoothingNames().size(), 4);
+    QCOMPARE(shown(), "MSAA 4×");
+    quality->setSamples(8);
+    QCOMPARE(shown(), "MSAA 8×");
+    // Less than what was chosen: the most there is, and the choice is kept.
+    quality->setMostSamples(4);
+    QCOMPARE(quality->smoothingNames().size(), 3);
+    QCOMPARE(shown(), "MSAA 4×");
     QCOMPARE(quality->samples(), 8U);
     quality->setMostSamples(1);
     QCOMPARE(quality->smoothingNames(), QStringList{"Off"});
-    QCOMPARE(quality->samples(), 1U);
+    QCOMPARE(shown(), "Off");
+    quality->setMostSamples(8);
+    QCOMPARE(shown(), "MSAA 8×");
     quality->setShadow(-1);
     quality->setShadow(5);
     quality->setShadowSide(777);
@@ -386,11 +442,13 @@ class TestScene : public QObject {
     QTRY_VERIFY(!find(window_->contentItem(), QLatin1StringView(name)));
   }
 
-  /** The look, tapped in its menu as a person does. */
-  void choose(int look) {
-    tap("cubeLook");
-    const QByteArray name = "look-" + QByteArray::number(look);
-    auto* const menu = window_->findChild<QObject*>("lookMenu");
+  /** A name in the menu of button (look, shape), tapped as a person does. */
+  void choose(int which, const QByteArray& button = "look") {
+    tap(button.constData());
+    const QByteArray name = button + "-" + QByteArray::number(which);
+    auto* const menu =
+        window_->findChild<QObject*>(QString::fromLatin1(button) + "-menu");
+    QVERIFY(menu != nullptr);
     QTRY_VERIFY(menu->property("opened").toBool());
     tap(name.constData());
     QTRY_VERIFY(!menu->property("visible").toBool());

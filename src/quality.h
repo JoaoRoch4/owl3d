@@ -70,7 +70,8 @@ class Quality : public QObject {
   /** The ambient occlusion no finer than so many texels a side; 0: none. */
   [[nodiscard]] std::uint32_t occlusionSide() const;
   void setOcclusionSide(std::uint32_t side);
-  /** A pixel's samples; 1: no anti-aliasing. */
+  /** A pixel's samples, as chosen: the GPU may have less. 1: no
+   * anti-aliasing. */
   [[nodiscard]] std::uint32_t samples() const;
   void setSamples(std::uint32_t samples);
 

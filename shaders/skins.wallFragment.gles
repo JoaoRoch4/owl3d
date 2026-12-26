@@ -40,6 +40,7 @@ layout(binding = 3, std140) uniform World_std140
     _Array_std140_Piece240 pieces;
     layout(row_major) mat4 sun_from_world;
     vec4 skin;
+    vec4 shape;
 } world;
 
 layout(binding = 2) uniform highp sampler2D arm_map;

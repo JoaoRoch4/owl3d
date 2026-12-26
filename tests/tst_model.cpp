@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QElapsedTimer>
 #include <QTest>
 #include <algorithm>
 #include <cmath>
@@ -11,6 +12,7 @@
 #include "cubeworld.h"
 #include "drawparts.h"
 #include "model.h"
+#include "shape.h"
 #include "solid.h"
 
 using owl3d::CubeWorld;
@@ -119,6 +121,70 @@ class TestModel : public QObject {
     QVERIFY(lying > 1000);
     // Its depth hides it: no piece needs to go before it.
     QCOMPARE(world.order().behind, std::size_t{0});
+  }
+
+  // Every shape: its corners are on its skin, its triangles look out and close
+  // it, its pictures are upright, and the confetti's grid agrees with it.
+  void aShapeIsWhole_data() {
+    QTest::addColumn<int>("which");
+    for (std::size_t i = 1; i < owl3d::kShapes.size(); ++i) {
+      QTest::newRow(qPrintable(owl3d::shapeNames().at(static_cast<int>(i))))
+          << static_cast<int>(i);
+    }
+  }
+  void aShapeIsWhole() {
+    QFETCH(const int, which);
+    const owl3d::Shape shape =
+        owl3d::kShapes.at(static_cast<std::size_t>(which));
+    QElapsedTimer time;
+    time.start();
+    const Model model = owl3d::modelOf(shape);
+    qInfo("%zu triangles in %lld ms", model.indices.size() / 3, time.elapsed());
+    QVERIFY(model.reach > 0.9F && model.reach < 1.6F);
+    QCOMPARE(model.opaque, static_cast<std::uint32_t>(model.indices.size()));
+    const auto place = [&](std::uint32_t i) {
+      const auto& at = model.vertices[i].at;
+      return QVector3D(at[0], at[1], at[2]) * (model.reach / 32767);
+    };
+    for (std::uint32_t i = 0; i < model.vertices.size(); ++i) {
+      QVERIFY(std::abs(owl3d::outsideOf(shape, place(i))) < 0.002F);
+    }
+    // The volume, by the triangles: only of a closed skin that looks out does
+    // it come out as the grid's.
+    double volume = 0;
+    for (std::size_t i = 0; i < model.indices.size(); i += 3) {
+      const QVector3D a = place(model.indices[i]);
+      const QVector3D b = place(model.indices[i + 1]);
+      const QVector3D c = place(model.indices[i + 2]);
+      volume += QVector3D::dotProduct(a, QVector3D::crossProduct(b, c)) / 6.0;
+      const QVector3D middle = (a + b + c) / 3;
+      const QVector3D out = QVector3D::crossProduct(b - a, c - a);
+      const QVector3D way = owl3d::outwardOf(shape, middle);
+      // None looks in; the slivers in a corner may lean.
+      QVERIFY(QVector3D::dotProduct(out, way) >= 0);
+      if (out.length() > 2e-4F) {
+        QVERIFY(QVector3D::dotProduct(out / out.length(), way) > 0.5F);
+      }
+    }
+    const Solid::Grid& grid = model.skin.grid();
+    // How much of each cell is inside.
+    double cells = 0;
+    for (const float away : grid.away) {
+      cells += std::clamp(0.5F - (away / grid.cell), 0.0F, 1.0F);
+    }
+    const double cell = grid.cell;
+    QVERIFY2(std::abs(volume / (cells * cell * cell * cell) - 1) < 0.02,
+             qPrintable(QString::number(volume)));
+    QVERIFY(std::abs(model.skin.outside({0.3F, 1.3F, 0.2F}) -
+                     owl3d::outsideOf(shape, {0.3F, 1.3F, 0.2F})) < 0.02F);
+  }
+
+  void theConfettiFallsThroughARing() {
+    const auto ring =
+        std::make_shared<const Model>(owl3d::modelOf(owl3d::Shape::kRing));
+    // Its middle is empty, and the tube isn't.
+    QVERIFY(ring->skin.outside({0, 0, 0}) > 0.3F);
+    QVERIFY(ring->skin.outside({0, 0.92F, 0}) < -0.3F);
   }
 
   // The user's compressor, as the app carries it.
