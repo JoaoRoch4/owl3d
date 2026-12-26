@@ -11,7 +11,7 @@
 #include <numeric>
 #include <utility>
 
-#include "solid.h"
+#include "model.h"
 
 namespace owl3d {
 
@@ -96,11 +96,11 @@ void CubeWorld::setSolid(std::shared_ptr<const Solid> solid) {
 }
 
 float CubeWorld::away(QVector3D at) const {
-  return solid_ ? solid_->outside(at) : outside(at);
+  return solid_ ? solid_->outside(vecOf(at)) : outside(at);
 }
 
 QVector3D CubeWorld::wayOut(QVector3D at) const {
-  return solid_ ? solid_->outward(at) : outward(at);
+  return solid_ ? qtOf(solid_->outward(vecOf(at))) : outward(at);
 }
 
 void CubeWorld::setView(QSizeF size) {

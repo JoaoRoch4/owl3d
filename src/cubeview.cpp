@@ -62,7 +62,7 @@ struct Look {
   /** How deep a skin's lowest crack is, in units, the face being 2 wide:
    * deeper than theirs, as a small cube needs (the user, 2026-12-26: "O pbr
    * ainta meio plano", "Principalmente nos tijolos"). The one their pictures
-   * were made for (tools/assets/README.md). */
+   * were made for (owl-stl, tools/assets/README.md). */
   float relief = 0;
 };
 /** The user's: the glass, the stone, and on 2026-12-26 seven materials more,
@@ -122,7 +122,7 @@ constexpr std::array kLooks{
 /** On a thread of the pool; nullptr if it can't be read. */
 [[nodiscard]] std::shared_ptr<const Model> readModelOf(const QString& path) {
   const QByteArray file = bytesOf(path);
-  auto model = readModel(std::as_bytes(std::span(file)));
+  auto model = Model::read(std::as_bytes(std::span(file)));
   return model ? std::make_shared<const Model>(std::move(*model)) : nullptr;
 }
 

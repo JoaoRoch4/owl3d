@@ -67,7 +67,7 @@ O `.github/qt-download.py` baixa o Qt sem conta: `.github/qt-download.py 6.12.1 
 | `shaders/` | O GLSL ES 3.10. O vidro segue o raio de cada pixel por até 3 paredes da forma; os materiais têm relevo de verdade, com sombra. Os `skins.*` saem de `shaders/slang/`. |
 | `qml/` | A tela, as configurações e os créditos, com as janelas e os controles do `Owl.Controls`. |
 | `textures/`, `models/` | Os lugares, os oito materiais e os seis modelos. As texturas são KTX2 em ASTC 8×8. |
-| `tools/assets/` | Os programas que fazem as texturas, o modelo e os shaders (só no computador). |
+| `tools/shaders/` | O programa que faz os shaders do Slang (só no computador). As texturas e os modelos são feitos pelo `owl-assets` da owl-stl. |
 | `tests/` | Os testes, o da tela inclusive. |
 
 ## Créditos

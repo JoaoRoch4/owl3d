@@ -13,10 +13,9 @@
 #include <variant>
 
 #include "drawparts.h"
+#include "model.h"
 
 namespace owl3d {
-
-struct Model;
 
 /**
  * A model, or a shape (shape.h), and the confetti around it, in the light of

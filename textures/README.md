@@ -18,8 +18,8 @@ Another place: convert it, add it to `CMakeLists.txt`, and name it in
 ## The materials
 
 Three KTX2 files each, in ASTC 8x8 (2 bits a pixel, on the disk and on the
-GPU), made by `owl3d-assets material` (`../tools/assets`): change the source,
-not them.
+GPU), made by owl-stl's `owl-assets material` (how: `../models/README.md`): change
+the source, not them.
 
 - `name_color.ktx2`: the color, sRGB.
 - `name_normal.ktx2`: the normals, x along the face, y up it (OpenGL's way).
@@ -44,3 +44,7 @@ The tool bakes the occlusion for it, so it is the same as `Look::relief` in
 The stone's are 1K, from vkl's cube (`tests/examples/qml_cube/textures` of
 Upper-Level-Vulkan), with its heights from Poly Haven; the others are 2K, sent
 by the user on 2026-12-26 as `.blend` files.
+
+A new material also needs a line in `kLooks` (`src/cubeview.cpp`), its name in
+`i18n/owl3d_pt_BR.ts`, and its author in the table above and in the app's credits
+(`qml/CreditsPage.qml`).

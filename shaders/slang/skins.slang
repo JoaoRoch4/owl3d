@@ -5,7 +5,7 @@
 // shadows are owl::pbr's (`import pbr`); the model's own shaders are inside
 // it, in owl::pbr::Renderer.
 //
-// The phone has no Slang: `owl3d-assets shaders shaders/slang shaders` makes
+// The phone has no Slang: `owl3d-shaders shaders/slang shaders` makes
 // the OpenGL ES texts beside this folder, which are committed. The positions
 // go out as Vulkan's (pbr::clipOf), and come out of there as OpenGL's again.
 import pbr;

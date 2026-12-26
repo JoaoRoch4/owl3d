@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-// owl::image's EXR and PNG, which tools/assets reads and writes: only with
+// owl::image's EXR and PNG, which owl-assets reads and writes: only with
 // OWL3D_TOOLS.
 
 #include <owl/image/decoder.h>

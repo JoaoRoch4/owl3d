@@ -1,7 +1,6 @@
 # The models
 
-`owl3d-assets model` makes these files from a glTF (`../tools/assets`): change
-the source, not them.
+`owl-assets model` makes these files from a glTF: change the source, not them.
 
 Each is one `.owl3` file (the user, 2026-12-26: "Tem como compilar um modelo
 completo para só 1 arquivo?", "Nomeia owl3"), with all of the model in it:
@@ -11,7 +10,7 @@ completo para só 1 arquivo?", "Nomeia owl3"), with all of the model in it:
 - three pictures, each a KTX2 file in ASTC 8x8: the color; the normals; and
   ambient occlusion (baked by the tool), roughness and metalness in one.
 
-The order of the bytes: `../src/doc/model.md`.
+The order of the bytes: owl-stl, `tools/assets/README.md`.
 
 All from Poly Haven, CC0 (https://polyhaven.com/license), with 2K pictures, and
 credited in the app: Settings, Credits.
@@ -27,5 +26,20 @@ credited in the app: Settings, Credits.
 
 The user sent the compressor on 2026-12-26 as a `.blend`, and asked for the
 others the same day ("Baixa alguns modelos 3d"): they are Poly Haven's glTFs,
-joined into one mesh in Blender, with their pictures in EXR
-(`../tools/assets/README.md`).
+joined into one mesh in Blender, with their pictures in EXR.
+
+## How they are made
+
+By owl-stl's `owl-assets`, on a computer (its `tools/assets/README.md` says how,
+from Blender too):
+
+```sh
+export QT_HOST=/opt/Qt/6.12.1/gcc_64
+cmake --preset desktop -DOWL3D_TOOLS=ON
+cmake --build build/desktop --target owl-assets owl-textures
+build/desktop/_deps/owlstl-build/tools/assets/owl-assets model lantern.gltf models/lantern
+```
+
+A new model also needs a line in `kLooks` (`src/cubeview.cpp`), its name in
+`i18n/owl3d_pt_BR.ts`, its author in the table above and in the app's credits
+(`qml/CreditsPage.qml`), and a row of `tests/tst_model.cpp`.

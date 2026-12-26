@@ -85,7 +85,7 @@ owl::gl::Result<Material> materialOf(const QString& name) {
   return materialOf(bytes(color), bytes(normal), bytes(arm));
 }
 
-owl::gl::Result<Material> materialOf(const Model::Pictures& pictures) {
+owl::gl::Result<Material> materialOf(const owl::model::Pictures& pictures) {
   return materialOf(pictures.color, pictures.normal, pictures.arm);
 }
 

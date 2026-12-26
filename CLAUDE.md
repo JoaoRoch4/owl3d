@@ -10,9 +10,9 @@ Fale português com o usuário. Código e comentários em inglês; commits em po
 - **Janela, botão, menu ou cor genérica nova vai para a owl-stl**, não para cá. Guia: `src/external/qt/ui/README.md` de lá. Trazer uma versão nova é trocar o `OWL_COMMIT` em `cmake/owl.cmake`.
 - **O desenho existe em três lugares**: aqui, no OwlView (`src/presentation/demo/`) e, em Vulkan, no Upper-Level-Vulkan (`tests/examples/confetti_cube/`). `cubeworld` e `environment` são os mesmos arquivos nos três (aqui, só o namespace muda): uma correção num deles vai aos outros. O `cubeworld` daqui tem a mais o `setSolid()`, a superfície de um modelo em vez do cubo; os materiais, o relevo e os modelos só existem aqui.
 - **A luz e o relevo são da `owl::pbr`** (o usuário, 2026-12-26: "Faz mais classes no VKL para cuidar do PBR"): a malha, o material, a sombra e o alvo são as classes dela, e as contas são o módulo `pbr.slang`, que o `shaders/slang/skins.slang` importa. Uma conta de luz nova vai para lá (o Upper-Level-Vulkan), não para cá. O `cube_glass` e o `cube_ground` continuam em GLSL.
-- **Textura é KTX2 em ASTC 8×8** ("Usa 8x8"), feita pelo `tools/assets` no computador e commitada. O que cada uma é, de quem é, e a profundidade do relevo: `textures/README.md`.
-- **As imagens de origem vêm em EXR** sempre que houver (o usuário, 2026-12-26: "é para usar EXR"): `tools/assets/README.md`.
-- **Um modelo é um arquivo `.owl3` só** (o usuário, 2026-12-26: "Tem como compilar um modelo completo para só 1 arquivo?", "Nomeia owl3"), com a malha, as três texturas e a superfície do confete: `models/README.md`. Mudou a ordem dos bytes (`src/model.cpp`), suba o `kVersion` e refaça os arquivos.
+- **Textura é KTX2 em ASTC 8×8** ("Usa 8x8"), feita no computador pelo `owl-assets` da owl-stl (`-DOWL3D_TOOLS=ON`) e commitada. O que cada uma é, de quem é, e a profundidade do relevo: `textures/README.md`.
+- **As imagens de origem vêm em EXR** sempre que houver (o usuário, 2026-12-26: "é para usar EXR"): `tools/assets/README.md` da owl-stl.
+- **Um modelo é um arquivo `.owl3` só** (o usuário, 2026-12-26: "Tem como compilar um modelo completo para só 1 arquivo?", "Nomeia owl3"), com a malha, as três texturas e a superfície do confete: `models/README.md`. O `Model` e o `Solid` são da owl-stl, sem Qt (`owl::model`; "eu queria que ficasse dentro da STL"); o `src/model.h` daqui só leva os vetores do Qt aos de lá.
 - **Todo commit que muda o app sobe o patch do `VERSION`**: dele saem o `versionName` e o `versionCode`.
 - Texto novo: `qsTr` em inglês e a tradução em `i18n/owl3d_pt_BR.ts`.
 - **As chaves:** a de release fica no celular do usuário, nunca neste repositório nem na nuvem. O teste é outro pacote (`.debug`).
@@ -21,7 +21,7 @@ Fale português com o usuário. Código e comentários em inglês; commits em po
 
 - **Shaders:** `310 es`, porque o emulador do Android só vai até o OpenGL ES 3.1. O `#version` é a primeira linha que o driver vê: a `vkg` tira os comentários `// vkg` de antes dele, que o ANGLE recusa.
 - **Sem buffer de profundidade:** `CubeWorld::order()` diz o que vem antes e depois do cubo. Um modelo precisa de um: é desenhado à parte, num `owl::pbr::Canvas`, e posto sobre o lugar (`ModelPainter`).
-- **Os `skins.*.gles` são gerados:** mude o `shaders/slang/skins.slang` e rode o `owl3d-assets shaders` (`tools/assets/README.md`).
+- **Os `skins.*.gles` são gerados:** mude o `shaders/slang/skins.slang` e rode o `owl3d-shaders` (`tools/shaders/README.md`).
 - **A profundidade do relevo está em dois lugares:** o `kLooks` do `cubeview.cpp` e a textura `_arm`, cuja oclusão foi calculada para ela.
 - **As formas** (o usuário, 2026-12-26: "adiciona mais formas") estão em dois lugares, com os mesmos números: a função de cada uma no `src/shape.cpp` e, para o vidro, no `shaders/shape_skin.glsl`. Uma nova é uma linha no `kKinds`, o `#elif` dela, e o nome no `.ts`. O cubo continua à parte, com os shaders dele. Só o anel não é convexo: nele o vidro anda em passos curtos.
 - **Vidro sobre a cena: `backdrop: null`.** O desfoque a desenharia duas vezes por quadro.

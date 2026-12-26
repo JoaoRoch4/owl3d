@@ -85,7 +85,7 @@ constexpr std::uint32_t kQuadVertices = 6;
 [[nodiscard]] owl::gl::Result<Material> materialOf(const QString& name);
 /** A model's own. */
 [[nodiscard]] owl::gl::Result<Material> materialOf(
-    const Model::Pictures& pictures);
+    const owl::model::Pictures& pictures);
 
 /** The one library's error as the other's: owl::pbr draws with owl::gl. */
 [[nodiscard]] owl::gl::Error glError(owl::pbr::Error error);

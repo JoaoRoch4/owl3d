@@ -14,11 +14,10 @@
 #include "drawparts.h"
 #include "model.h"
 #include "shape.h"
-#include "solid.h"
 
+using owl::math::vec3;
 using owl3d::CubeWorld;
 using owl3d::Model;
-using owl3d::readModel;
 using owl3d::Solid;
 
 namespace {
@@ -32,11 +31,10 @@ Solid ball() {
   for (int z = 0; z < 31; ++z) {
     for (int y = 0; y < 31; ++y) {
       for (int x = 0; x < 31; ++x) {
-        const QVector3D at =
-            grid.first +
-            (0.1F * QVector3D(static_cast<float>(x), static_cast<float>(y),
-                              static_cast<float>(z)));
-        grid.away.push_back(at.length() - 1);
+        const vec3 at = grid.first + (0.1F * vec3{static_cast<float>(x),
+                                                  static_cast<float>(y),
+                                                  static_cast<float>(z)});
+        grid.away.push_back(length(at) - 1);
       }
     }
   }
@@ -68,7 +66,7 @@ class TestModel : public QObject {
  private slots:
   void aFileComesBackAsItWas() {
     const Model model = triangle();
-    const auto back = readModel(owl3d::writeModel(model));
+    const auto back = Model::read(model.bytes());
     QVERIFY(back.has_value());
     QCOMPARE(back->vertices, model.vertices);
     QCOMPARE(back->indices, model.indices);
@@ -82,32 +80,31 @@ class TestModel : public QObject {
   }
 
   void aBrokenFileIsRefused() {
-    std::vector<std::byte> file = owl3d::writeModel(triangle());
-    QVERIFY(!readModel({}).has_value());
-    QVERIFY(!readModel(std::span(file).first(file.size() - 1)).has_value());
+    std::vector<std::byte> file = triangle().bytes();
+    QVERIFY(!Model::read({}).has_value());
+    QVERIFY(!Model::read(std::span(file).first(file.size() - 1)).has_value());
     file.push_back({});
-    QVERIFY(!readModel(file).has_value());
+    QVERIFY(!Model::read(file).has_value());
     file.pop_back();
-    QVERIFY(readModel(file).has_value());
+    QVERIFY(Model::read(file).has_value());
     file[0] = std::byte{'X'};
-    QVERIFY(!readModel(file).has_value());
+    QVERIFY(!Model::read(file).has_value());
     // A corner that isn't there.
     Model model = triangle();
     model.indices[2] = 3;
-    QVERIFY(!readModel(owl3d::writeModel(model)).has_value());
+    QVERIFY(!Model::read(model.bytes()).has_value());
   }
 
   void aSolidKnowsItsWayOut() {
     const Solid solid = ball();
     QVERIFY(std::abs(solid.outside({0, 1.25F, 0}) - 0.25F) < 0.01F);
     QVERIFY(solid.outside({0, 0.5F, 0}) < 0);
-    QVERIFY((solid.outward({0, 0, -1.1F}) - QVector3D(0, 0, -1)).length() <
-            0.02F);
+    QVERIFY(length(solid.outward({0, 0, -1.1F}) - vec3{0, 0, -1}) < 0.02F);
     // Past the grid too, and as far as that.
     QVERIFY(solid.outside({9, 0, 0}) >= 7.5F);
-    QCOMPARE(solid.outward({9, 0, 0}), QVector3D(1, 0, 0));
+    QVERIFY((solid.outward({9, 0, 0}) == vec3{1, 0, 0}));
     // The very middle has no way out: up.
-    QCOMPARE(solid.outward({0, 0, 0}), QVector3D(0, 1, 0));
+    QVERIFY((solid.outward({0, 0, 0}) == vec3{0, 1, 0}));
   }
 
   void theConfettiLandsOnASolid() {
@@ -119,8 +116,8 @@ class TestModel : public QObject {
       world.step(1.0F / 60);
       if (step < 60 * 5) continue;  // What began inside the ball came out.
       for (const CubeWorld::Piece& piece : world.pieces()) {
-        const float away =
-            solid->outside(world.turned().inverted().rotatedVector(piece.at));
+        const float away = solid->outside(
+            owl3d::vecOf(world.turned().inverted().rotatedVector(piece.at)));
         QVERIFY(away > -0.05F);
         if (piece.lying) ++lying;
       }
@@ -211,7 +208,7 @@ class TestModel : public QObject {
     QFETCH(const int, triangles);
     QFETCH(const int, see_through);
     const QByteArray file = owl3d::bytesOf(":/demo/" + name + ".owl3");
-    const auto model = readModel(std::as_bytes(std::span(file)));
+    const auto model = Model::read(std::as_bytes(std::span(file)));
     QVERIFY(model.has_value());
     QCOMPARE(static_cast<int>(model->indices.size() / 3), triangles);
     QCOMPARE(static_cast<int>((model->indices.size() - model->opaque) / 3),

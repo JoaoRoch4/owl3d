@@ -1,5 +1,5 @@
 // vkg 1
-// Made by owl3d-assets from skins.slang: change that one.
+// Made by owl3d-shaders from skins.slang: change that one.
 // vkg stage fragment
 // vkg binding world uniform_buffer 3 World_std140
 // vkg binding arm_map texture 2 -
