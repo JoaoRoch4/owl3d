@@ -3,6 +3,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
 import Owl.Controls
 import Owl.Style
 
@@ -51,6 +52,56 @@ TabWindow {
         visible: sections.current === "appearance"
         offersBlur: false
         offersScrollBar: false
+    }
+
+    // How the scene is drawn (the user, 2026-12-26).
+    ColumnLayout {
+        width: parent.width
+        visible: sections.current === "graphics"
+        spacing: 2
+
+        SettingsToggle {
+            objectName: "particlesToggle"
+            Layout.fillWidth: true
+            label: qsTr("Particles")
+            subtitle: qsTr("The falling confetti and its shadows.")
+            on: Quality.particles
+            onFlipped: Quality.particles = !Quality.particles
+        }
+
+        SettingsCombo {
+            objectName: "shadow"
+            Layout.fillWidth: true
+            label: qsTr("Shadow resolution")
+            subtitle: qsTr("The compressor's shadows. Off takes the cube's away too.")
+            options: Quality.shadowNames
+            current: Quality.shadow
+            // The window itself: under it is the cube, which would be drawn twice.
+            backdrop: root
+            onPicked: (index) => Quality.shadow = index
+        }
+
+        SettingsCombo {
+            objectName: "occlusion"
+            Layout.fillWidth: true
+            label: qsTr("Ambient occlusion resolution")
+            subtitle: qsTr("The shade in the cracks and the corners.")
+            options: Quality.occlusionNames
+            current: Quality.occlusion
+            backdrop: root
+            onPicked: (index) => Quality.occlusion = index
+        }
+
+        SettingsCombo {
+            objectName: "smoothing"
+            Layout.fillWidth: true
+            label: qsTr("Anti-aliasing")
+            subtitle: qsTr("The compressor's edges. The cube's are always smooth.")
+            options: Quality.smoothingNames
+            current: Quality.smoothing
+            backdrop: root
+            onPicked: (index) => Quality.smoothing = index
+        }
     }
 
     InfoSections {

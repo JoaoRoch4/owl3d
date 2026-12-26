@@ -10,9 +10,9 @@
 namespace owl3d {
 
 /**
- * StyleSettings' values from one run of the app to the next: read as it
- * starts, and written after each change on a thread of its own, so the screen
- * never waits for the disk.
+ * StyleSettings' and Quality's values from one run of the app to the next: read
+ * as it starts, and written after each change on a thread of its own, so the
+ * screen never waits for the disk.
  */
 class KeptLooks : public QObject {
  public:
@@ -20,6 +20,7 @@ class KeptLooks : public QObject {
 
  private:
   void save();
+  void saveQuality();
 
   owl::async::Worker writer_;
 };

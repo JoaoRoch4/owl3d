@@ -27,6 +27,13 @@ struct Model;
  */
 class ModelPainter {
  public:
+  /** How it is drawn (Quality). */
+  struct Detail {
+    std::uint32_t sun_side; /**< The shadows' picture; 0: none of them. */
+    std::uint32_t samples;  /**< A pixel's; no more than the GPU has. */
+    std::uint32_t pieces;   /**< So much of the confetti. */
+  };
+
   /** pictures: the material's name (materialOf()). */
   [[nodiscard]] static owl::gl::Result<ModelPainter> create(
       const Model& model, const QString& pictures);
@@ -37,7 +44,8 @@ class ModelPainter {
                                            const owl::gl::Buffer& block,
                                            const owl::gl::Texture& place,
                                            std::uint32_t width,
-                                           std::uint32_t height);
+                                           std::uint32_t height,
+                                           const Detail& detail);
 
   /** The picture draw() made, over what is in the framebuffer. */
   [[nodiscard]] owl::gl::Result<void> lay(const owl::gl::Buffer& block,
@@ -62,25 +70,28 @@ class ModelPainter {
     [[nodiscard]] static owl::gl::Result<Pipelines> make();
   };
 
-  ModelPainter(Renderer renderer, Mesh mesh, Material material, ShadowMap sun,
+  ModelPainter(Renderer renderer, Mesh mesh, Material material,
                Pipelines pipelines, float reach)
       : renderer_(std::move(renderer)),
         mesh_(std::move(mesh)),
         material_(std::move(material)),
-        sun_(std::move(sun)),
         pipelines_(std::move(pipelines)),
         reach_(reach) {}
 
-  /** A canvas of that size, a new one when it changes. */
+  /** The canvas and the sun's picture as asked for: new ones when that
+   * changes. */
   [[nodiscard]] owl::pbr::Result<void> fit(std::uint32_t width,
-                                           std::uint32_t height);
+                                           std::uint32_t height,
+                                           std::uint32_t samples);
+  [[nodiscard]] owl::pbr::Result<void> fitSun(std::uint32_t side);
 
   Renderer renderer_;
   Mesh mesh_;
   Material material_;
-  ShadowMap sun_;
   Pipelines pipelines_;
   float reach_; /**< Model::reach. */
+  std::optional<ShadowMap> sun_;
+  std::uint32_t sun_side_ = 0; /**< As asked for: the GPU may have less. */
   std::optional<Canvas> canvas_;
 };
 

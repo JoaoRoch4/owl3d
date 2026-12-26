@@ -2,6 +2,7 @@
 
 #include "modelpainter.h"
 
+#include <algorithm>
 #include <expected>
 
 #include "model.h"
@@ -10,10 +11,13 @@ namespace owl3d {
 
 namespace {
 
-/** The sun's picture's side, and half of what it shows: a model's farthest
- * corner is some 2 from the middle. */
-constexpr std::uint32_t kSunSide = 1024;
+/** Half of what the sun's picture shows: a model's farthest corner is some 2
+ * from the middle. */
 constexpr float kSunReach = 2.2F;
+/** The picture's side when there are no shadows: it is still there, empty. */
+constexpr std::uint32_t kNoSunSide = 16;
+/** Under it, a picture the GPU has no room for is an error. */
+constexpr std::uint32_t kLeastSunSide = 512;
 /** From so far, the confetti high above still casts its shadow. */
 constexpr float kSunFar = 12;
 
@@ -27,7 +31,9 @@ owl::pbr::Scene sceneOf(const World& world, float reach) {
           .sunlight = world.sunlight,
           .wall = world.wall,
           .reach = reach,
-          .paler = world.skin[0]};
+          .paler = world.skin[0],
+          .shadows = world.skin[2],
+          .occlusion = world.skin[3]};
 }
 
 }  // namespace
@@ -63,11 +69,8 @@ owl::gl::Result<ModelPainter> ModelPainter::create(const Model& model,
                                     .indices = model.indices,
                                     .opaque = model.opaque});
   if (!mesh) return std::unexpected(glError(mesh.error()));
-  auto sun = ShadowMap::create(device, kSunSide);
-  if (!sun) return std::unexpected(glError(sun.error()));
   return ModelPainter(std::move(*renderer), std::move(*mesh),
-                      std::move(*material), std::move(*sun),
-                      std::move(*pipelines), model.reach);
+                      std::move(*material), std::move(*pipelines), model.reach);
 }
 
 Mat4 ModelPainter::sunFromWorld(QVector3D to_sun) {
@@ -76,14 +79,32 @@ Mat4 ModelPainter::sunFromWorld(QVector3D to_sun) {
 }
 
 owl::pbr::Result<void> ModelPainter::fit(std::uint32_t width,
-                                         std::uint32_t height) {
-  if (canvas_ && canvas_->width() == width && canvas_->height() == height) {
+                                         std::uint32_t height,
+                                         std::uint32_t samples) {
+  owl::pbr::Device<kApi> device;
+  samples = std::min(samples, owl::pbr::most_samples<kApi>(device));
+  if (canvas_ && canvas_->width() == width && canvas_->height() == height &&
+      canvas_->samples() == samples) {
     return {};
   }
   canvas_.reset();  // Its memory first: a phone's may not hold two.
+  return Canvas::create(device, width, height, samples)
+      .transform([&](Canvas canvas) { canvas_.emplace(std::move(canvas)); });
+}
+
+owl::pbr::Result<void> ModelPainter::fitSun(std::uint32_t side) {
+  if (sun_ && sun_side_ == side) return {};
+  sun_.reset();
   owl::pbr::Device<kApi> device;
-  return Canvas::create(device, width, height).transform([&](Canvas canvas) {
-    canvas_.emplace(std::move(canvas));
+  auto sun = ShadowMap::create(device, side == 0 ? kNoSunSide : side);
+  // Too large for this GPU: half of it, and half again.
+  for (std::uint32_t less = side / 2; !sun && less >= kLeastSunSide;
+       less /= 2) {
+    sun = ShadowMap::create(device, less);
+  }
+  return std::move(sun).transform([&](ShadowMap made) {
+    sun_.emplace(std::move(made));
+    sun_side_ = side;
   });
 }
 
@@ -91,31 +112,35 @@ owl::gl::Result<void> ModelPainter::draw(const World& world,
                                          const owl::gl::Buffer& block,
                                          const owl::gl::Texture& place,
                                          std::uint32_t width,
-                                         std::uint32_t height) {
+                                         std::uint32_t height,
+                                         const Detail& detail) {
   owl::pbr::Device<kApi> device;
   owl::pbr::Frame<kApi> frame;
-  const auto sun_pieces = [&] {
+  const auto sun_pieces = [&]() -> owl::pbr::Result<void> {
+    if (detail.pieces == 0) return {};
     return owl::gl::use(pipelines_.sun_piece)
         .bind("world", block)
-        .viewport(kSunSide, kSunSide)
-        .draw(kQuadVertices, CubeWorld::kPieces)
+        .viewport(sun_->picture().width(), sun_->picture().height())
+        .draw(kQuadVertices, detail.pieces)
         .transform_error(&pbrError);
   };
-  const auto pieces = [&] {
+  const auto pieces = [&]() -> owl::pbr::Result<void> {
+    if (detail.pieces == 0) return {};
     return owl::gl::use(pipelines_.piece)
         .bind("world", block)
         .viewport(width, height)
         .push(Draw{.first = 0, .alone = 1, .unused = {}})
-        .draw(kQuadVertices, CubeWorld::kPieces)
+        .draw(kQuadVertices, detail.pieces)
         .transform_error(&pbrError);
   };
-  return fit(width, height)
+  return fit(width, height, detail.samples)
+      .and_then([&] { return fitSun(detail.sun_side); })
       .and_then([&] {
         return renderer_.light(device, frame, sceneOf(world, reach_));
       })
-      .and_then([&] { return renderer_.cast(frame, mesh_, sun_, sun_pieces); })
+      .and_then([&] { return renderer_.cast(frame, mesh_, *sun_, sun_pieces); })
       .and_then([&] {
-        return renderer_.draw(frame, mesh_, material_, sun_, place, *canvas_,
+        return renderer_.draw(frame, mesh_, material_, *sun_, place, *canvas_,
                               pieces);
       })
       .transform_error(&glError);

@@ -6,6 +6,7 @@
 #include <QImage>
 #include <QPointingDevice>
 #include <QQmlApplicationEngine>
+#include <QQmlProperty>
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -20,14 +21,16 @@
 
 #include "cubeview.h"
 #include "keptlooks.h"
+#include "quality.h"
 
 using owl::external::qt::style::StyleSettings;
 using owl3d::CubeView;
+using owl3d::Quality;
 
 namespace {
 
-/** How many of the pixels differ, from 0 to 1. */
-double difference(const QImage& one, const QImage& other) {
+/** How many of the pixels differ by more than slight, from 0 to 1. */
+double difference(const QImage& one, const QImage& other, int slight = 12) {
   if (one.size() != other.size()) return 1;
   int different = 0;
   int looked = 0;
@@ -38,7 +41,7 @@ double difference(const QImage& one, const QImage& other) {
       const int most = std::max({std::abs(a.red() - b.red()),
                                  std::abs(a.green() - b.green()),
                                  std::abs(a.blue() - b.blue())});
-      if (most > 12) ++different;
+      if (most > slight) ++different;
       ++looked;
     }
   }
@@ -71,7 +74,10 @@ class TestScene : public QObject {
     if (!cube_->drawn()) QSKIP("no OpenGL ES 3.1 on this screen");
   }
 
-  void cleanup() { engine_.reset(); }
+  void cleanup() {
+    engine_.reset();
+    usualQuality();
+  }
 
   void itDrawsTheCube() {
     const QImage shot = picture("glass");
@@ -180,21 +186,126 @@ class TestScene : public QObject {
     picture("credits");
   }
 
+  // Settings, Graphics: each combo opens, and what is tapped in it is what the
+  // compressor is drawn with.
+  void theQualityIsChosen_data() {
+    QTest::addColumn<QByteArray>("combo");
+    QTest::addColumn<int>("which");
+    QTest::newRow("no shadows") << QByteArray("shadow") << 0;
+    QTest::newRow("coarse shadows") << QByteArray("shadow") << 1;
+    QTest::newRow("fine shadows") << QByteArray("shadow") << 4;
+    QTest::newRow("no occlusion") << QByteArray("occlusion") << 0;
+    QTest::newRow("coarse occlusion") << QByteArray("occlusion") << 1;
+    QTest::newRow("no anti-aliasing") << QByteArray("smoothing") << 0;
+  }
+  void theQualityIsChosen() {
+    QFETCH(const QByteArray, combo);
+    QFETCH(const int, which);
+    choose(1);
+    still();
+    const QImage before = picture({});
+    openGraphics();
+    QVERIFY(Quality::instance()->property(combo.constData()).toInt() != which);
+    pick(combo + "-combo", which);
+    QCOMPARE(Quality::instance()->property(combo.constData()).toInt(), which);
+    QTest::qWait(300);
+    picture("settings-" + QString::fromLatin1(QTest::currentDataTag()));
+    closeSettings();
+    const QImage after =
+        picture("quality-" + QString::fromLatin1(QTest::currentDataTag()));
+    // Only shades and edges: few pixels, and a coarse occlusion's a little.
+    const double changed = difference(before, after, 2);
+    QVERIFY2(changed > 0.0005, qPrintable(QString::number(changed)));
+    QVERIFY(cube_->drawn());
+  }
+
+  void aComboClosesAndChangesNothingWithATapOutside() {
+    openGraphics();
+    const int before = Quality::instance()->shadow();
+    tap("shadow-combo");
+    QTRY_VERIFY(
+        find(window_->contentItem(), QLatin1StringView("shadow-combo-4")));
+    QTest::qWait(300);
+    picture("combo-open");
+    QTest::mouseClick(window_, Qt::LeftButton, {}, {180, 790});
+    QTRY_VERIFY(
+        !find(window_->contentItem(), QLatin1StringView("shadow-combo-4")));
+    QCOMPARE(Quality::instance()->shadow(), before);
+    QVERIFY(item("settings")->isVisible());
+    // The row's text opens it as well, and the next combo's list is its own.
+    tap("occlusion-label");
+    QTRY_VERIFY(
+        find(window_->contentItem(), QLatin1StringView("occlusion-combo-0")));
+  }
+
+  void theParticlesCanGo_data() {
+    QTest::addColumn<int>("look");
+    QTest::newRow("glass") << 0;
+    QTest::newRow("compressor") << 1;
+    QTest::newRow("brick") << 8;
+  }
+  void theParticlesCanGo() {
+    QFETCH(const int, look);
+    if (look != 0) choose(look);
+    openGraphics();
+    tap("particlesToggle");
+    QVERIFY(!Quality::instance()->particles());
+    closeSettings();
+    still();
+    const QImage without = picture("no-particles-" + QString::number(look));
+    // Nothing else moves: the same picture a while later.
+    QTest::qWait(300);
+    QVERIFY(difference(without, picture({})) < 0.0005);
+    Quality::instance()->setParticles(true);
+    QTest::qWait(100);
+    QVERIFY(difference(without, picture({})) > 0.005);
+  }
+
+  void theQualityOffersWhatTheGpuHas() {
+    auto* const quality = Quality::instance();
+    QTRY_VERIFY(!cube_->driver().isEmpty());
+    quality->setSamples(8);
+    quality->setMostSamples(4);
+    QCOMPARE(quality->smoothingNames().size(), 3);
+    QCOMPARE(quality->samples(), 4U);
+    quality->setMostSamples(8);
+    QCOMPARE(quality->smoothingNames().size(), 4);
+    QCOMPARE(quality->samples(), 8U);
+    quality->setMostSamples(1);
+    QCOMPARE(quality->smoothingNames(), QStringList{"Off"});
+    QCOMPARE(quality->samples(), 1U);
+    quality->setShadow(-1);
+    quality->setShadow(5);
+    quality->setShadowSide(777);
+    QCOMPARE(quality->shadowSide(), 1024U);
+  }
+
   // What was chosen is there on the next run.
   void theLooksAreKept() {
     auto* looks = StyleSettings::instance();
+    auto* quality = Quality::instance();
     {
       const owl3d::KeptLooks kept;
       looks->setTheme(StyleSettings::ViceCity);
       looks->setGlassTransparency(0.4);
+      quality->setParticles(false);
+      quality->setShadowSide(2048);
+      quality->setOcclusionSide(0);
+      quality->setSamples(1);
     }
     looks->setTheme(StyleSettings::Dark);
     looks->setGlassTransparency(0.2);
+    usualQuality();
     {
       const owl3d::KeptLooks kept;
       QCOMPARE(looks->theme(), StyleSettings::ViceCity);
       QCOMPARE(looks->glassTransparency(), 0.4);
+      QVERIFY(!quality->particles());
+      QCOMPARE(quality->shadowSide(), 2048U);
+      QCOMPARE(quality->occlusionSide(), 0U);
+      QCOMPARE(quality->samples(), 1U);
       looks->setTheme(StyleSettings::Dark);
+      usualQuality();
     }
   }
 
@@ -230,6 +341,49 @@ class TestScene : public QObject {
         find(window_->contentItem(), QLatin1StringView(name));
     if (found == nullptr) qFatal("no %s", name);
     return found;
+  }
+
+  /** What the app starts with. */
+  static void usualQuality() {
+    auto* const quality = Quality::instance();
+    quality->setParticles(true);
+    quality->setShadowSide(1024);
+    quality->setOcclusionSide(2048);
+    quality->setMostSamples(4);
+    quality->setSamples(4);
+  }
+
+  /** The world stops: two pictures of it differ by how they are drawn. */
+  void still() {
+    auto* const time = window_->findChild<QObject*>("cubeTime");
+    QVERIFY(time != nullptr);
+    // Not setProperty(), which leaves the binding there.
+    QVERIFY(QQmlProperty(time, "running").write(false));
+    QTest::qWait(200);
+  }
+
+  void openGraphics() {
+    tap("cubeSettings");
+    QTRY_COMPARE(item("settings")->opacity(), 1.0);
+    tap("tab-graphics");
+    QTRY_VERIFY(item("shadow-combo")->isVisible());
+    QTest::qWait(300);
+  }
+
+  void closeSettings() {
+    QTest::keyClick(window_, Qt::Key_Back);
+    QTRY_VERIFY(!item("settings")->isVisible());
+    QTest::qWait(200);
+  }
+
+  /** A combo's choice, tapped in its list as a person does. */
+  void pick(const QByteArray& combo, int which) {
+    tap(combo.constData());
+    const QByteArray name = combo + "-" + QByteArray::number(which);
+    QTRY_VERIFY(find(window_->contentItem(), QLatin1StringView(name)));
+    QTest::qWait(300);  // It stopped opening.
+    tap(name.constData());
+    QTRY_VERIFY(!find(window_->contentItem(), QLatin1StringView(name)));
   }
 
   /** The look, tapped in its menu as a person does. */

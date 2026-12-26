@@ -3,7 +3,7 @@
 #
 # The app in an Android emulator, as a person uses it: opened, turned, taken to
 # the other place, made of stone and of brick, the compressor in the cube's
-# place, and its settings opened and closed by Back.
+# place, its shadows chosen in the settings, and these closed by Back.
 # Writes a picture of each step and logcat into <out>.
 #
 #   tools/emulator.sh <apk> <out>      ($IMAGE: the system image; needs KVM)
@@ -192,9 +192,15 @@ shot 7-settings
 tap GRAPHICS Graphics
 sleep 2
 shot 8-graphics
+# A combo: its list opens, and the compressor is drawn with the choice.
+tap 'Shadow resolution'
+sleep 3
+shot 9-combo
+tap 4096
+sleep 3
 adb shell input keyevent KEYCODE_BACK
-sleep 2
-shot 9-back
+sleep 5
+shot 10-back
 adb shell dumpsys gfxinfo "$pkg" > "$out/gfxinfo.txt" || true
 sleep 1
 
@@ -203,7 +209,7 @@ if grep -E 'owl3d: (not drawn|the .* read)|FATAL EXCEPTION|Fatal signal' "$out/l
   fail 'see the lines above'
 fi
 # The middle of the screen is the cube's, and never close to one flat color.
-for step in 1-open 3-other-place 4-stone 5-brick 6-compressor; do
+for step in 1-open 3-other-place 4-stone 5-brick 6-compressor 10-back; do
   colors=$(convert "$out/$step.png" -gravity center -crop '50%x40%+0+0' +repage -format %k info:)
   echo "$step: $colors colors in the middle"
   [ "$colors" -gt 2000 ] || fail "$step is nearly one color: the cube was not drawn"

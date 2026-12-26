@@ -102,6 +102,38 @@
         <translation>Configurações</translation>
     </message>
     <message>
+        <source>Particles</source>
+        <translation>Partículas</translation>
+    </message>
+    <message>
+        <source>The falling confetti and its shadows.</source>
+        <translation>O confete que cai e as sombras dele.</translation>
+    </message>
+    <message>
+        <source>Shadow resolution</source>
+        <translation>Resolução da sombra</translation>
+    </message>
+    <message>
+        <source>The compressor&apos;s shadows. Off takes the cube&apos;s away too.</source>
+        <translation>As sombras do compressor. Desligada, tira as do cubo também.</translation>
+    </message>
+    <message>
+        <source>Ambient occlusion resolution</source>
+        <translation>Resolução da oclusão ambiente</translation>
+    </message>
+    <message>
+        <source>The shade in the cracks and the corners.</source>
+        <translation>A sombra das frestas e dos cantos.</translation>
+    </message>
+    <message>
+        <source>Anti-aliasing</source>
+        <translation>Anti-aliasing</translation>
+    </message>
+    <message>
+        <source>The compressor&apos;s edges. The cube&apos;s are always smooth.</source>
+        <translation>As bordas do compressor. As do cubo são sempre lisas.</translation>
+    </message>
+    <message>
         <source>Copied: %1</source>
         <translation>Copiado: %1</translation>
     </message>
@@ -181,6 +213,13 @@
     <message>
         <source>Whitewashed brick</source>
         <translation>Tijolo caiado</translation>
+    </message>
+</context>
+<context>
+    <name>owl3d::Quality</name>
+    <message>
+        <source>Off</source>
+        <translation>Desligado</translation>
     </message>
 </context>
 </TS>

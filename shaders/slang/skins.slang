@@ -31,7 +31,7 @@ struct World {
   float4 wall[9];
   Piece pieces[kPieces];
   column_major float4x4 sun_from_world;  // -1 to 1, y up; its depth 0 to 1.
-  float4 skin;                           // x: times the picture's color; y: the relief.
+  float4 skin;  // x: times the picture's color; y: the relief; z: 0, no shadows; w: pbr::openAt's side.
 };
 [[vk::binding(3)]] ConstantBuffer<World> world;
 
@@ -65,9 +65,9 @@ float4 wallFragment([[vk::location(0)]] float3 place, [[vk::location(1)]] float3
   pbr::Relief relief = { on, 0.5 * world.skin.y * smoothstep(0.05, 0.4, edge),
                          pbr::levelOf(right, down, size) };
   float2 met = pbr::reliefAt(arm_map, relief, float3(dot(to_eye, u), dot(to_eye, v), edge));
-  float sun = 0.0;
   float risen = dot(to_sun, even);
-  if (risen > 0.0) {
+  float sun = risen > 0.0 ? 1.0 : 0.0;
+  if (risen > 0.0 && world.skin.z > 0.0) {
     sun = pbr::reliefSun(arm_map, relief, met, float3(dot(to_sun, u), dot(to_sun, v), risen));
   }
 
@@ -83,7 +83,7 @@ float4 wallFragment([[vk::location(0)]] float3 place, [[vk::location(1)]] float3
                             kSteeper * smoothstep(0.0, 0.35, edge), u, v, even);
   skin.rough = clamp(arm.g, 0.05, 1.0);
   skin.metal = 0.0;
-  skin.open = arm.r;
+  skin.open = pbr::openAt(arm_map, arm.r, spot, right, down, world.skin.w);
   skin.opaque = 1.0;
 
   pbr::Light light = { to_sun, world.sunlight.rgb, world.wall };

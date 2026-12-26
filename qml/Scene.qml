@@ -24,10 +24,13 @@ BackScope {
         objectName: "cubeView"
         anchors.fill: parent
         Accessible.role: Accessible.Graphic
-        Accessible.name: qsTr("%1, under falling confetti").arg(cube.looks[cube.look])
+        Accessible.name: Quality.particles
+                         ? qsTr("%1, under falling confetti").arg(cube.looks[cube.look])
+                         : cube.looks[cube.look]
 
         // Time goes by while the cube is seen.
         FrameAnimation {
+            objectName: "cubeTime"
             running: cube.drawn && cube.ready && !settings.shown
                      && Application.state !== Qt.ApplicationHidden
                      && Application.state !== Qt.ApplicationSuspended

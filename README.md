@@ -5,7 +5,7 @@ Um cubo de vidro, de pedra ou de tijolo, ou um compressor de ar antigo, sob uma 
 - **Um dedo** gira o cubo, e soltar no meio do gesto o deixa rodando.
 - **Dois dedos** aproximam e afastam.
 - **Os botões** trocam o lugar (dia ou noite) e o que se olha: o cubo, em vidro ou num de oito materiais, ou o compressor.
-- **Configurações:** o tema, as cores, o vidro, as informações do sistema e os créditos.
+- **Configurações:** o tema, as cores e o vidro; em Gráficos, as partículas, a resolução da sombra e da oclusão ambiente e o anti-aliasing; as informações do sistema e os créditos.
 
 ## Instalar
 
@@ -60,6 +60,7 @@ O `.github/qt-download.py` baixa o Qt sem conta: `.github/qt-download.py 6.12.1 
 | `src/environment` | Lê um `.hdr` e tira dele o sol, a luz ambiente e os reflexos borrados. |
 | `src/cubeview` | O item do Qt Quick: um `QSGRenderNode` que desenha tudo pelo `owl::gl`. |
 | `src/modelpainter` | O modelo, com as sombras: as classes da `owl::pbr` (que desenham também em Vulkan e em OpenGL) e o confete no meio. |
+| `src/quality` | O que se escolhe em Configurações → Gráficos; o `src/keptlooks` guarda. |
 | `src/model`, `src/solid` | O arquivo do modelo, e a superfície onde o confete pousa. |
 | `src/doc/` | A referência das classes do modelo. |
 | `shaders/` | O GLSL ES 3.10. O vidro segue o raio de cada pixel por até 3 paredes do cubo; os materiais têm relevo de verdade, com sombra. Os `skins.*` saem de `shaders/slang/`. |

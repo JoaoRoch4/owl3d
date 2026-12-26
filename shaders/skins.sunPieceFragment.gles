@@ -42,21 +42,21 @@ void main()
     {
         past = false;
     }
-    float _879;
+    float _942;
     if (past)
     {
-        _879 = 1.0;
+        _942 = 1.0;
     }
     else
     {
-        _879 = from_spot.z;
+        _942 = from_spot.z;
     }
-    vec3 _1366 = fract(vec3(1.0, 255.0, 65025.0) * (clamp(from_spot.z, 0.0, 1.0) * 0.999989986419677734375));
-    vec2 _1371 = _1366.xy - (_1366.yz * vec2(0.0039215688593685626983642578125));
-    vec3 _1661 = _1366;
-    _1661.x = _1371.x;
-    _1661.y = _1371.y;
-    entryPointParam_sunPieceFragment = vec4(_1661, 1.0);
-    gl_FragDepth = _879;
+    vec3 _1482 = fract(vec3(1.0, 255.0, 65025.0) * (clamp(from_spot.z, 0.0, 1.0) * 0.999989986419677734375));
+    vec2 _1487 = _1482.xy - (_1482.yz * vec2(0.0039215688593685626983642578125));
+    vec3 _1779 = _1482;
+    _1779.x = _1487.x;
+    _1779.y = _1487.y;
+    entryPointParam_sunPieceFragment = vec4(_1779, 1.0);
+    gl_FragDepth = _942;
 }
 
