@@ -7,7 +7,7 @@
 # Checkouts of your own instead:
 #   -DFETCHCONTENT_SOURCE_DIR_OWLSTL=<owl-stl>
 #   -DFETCHCONTENT_SOURCE_DIR_VKL=<Upper-Level-Vulkan>
-set(OWL_COMMIT "8a05a3b5de0df836c57199e9dcbb7e7f4f63fce1")
+set(OWL_COMMIT "4d9684c9819885ad5d4b5fd235223073a77a072d")
 
 include(FetchContent)
 
