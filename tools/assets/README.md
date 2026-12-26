@@ -16,7 +16,7 @@ PATH (the Vulkan SDK has it).
 | Command | What it makes |
 |---|---|
 | `owl3d-textures <picture>... [-o <folder>]` | Only textures: each `.jpg` or `.png` as a `.ktx2` in ASTC 8x8, with its smaller levels |
-| `owl3d-assets model <model.gltf> <out/name>` | `name.mesh` and its three textures |
+| `owl3d-assets model <model.gltf> <out/name>` | `name.owl3`: the triangles, the textures and what the confetti lands on, in one file |
 | `owl3d-assets material <any.gltf> <out/name> <heights.png> <relief>` | A material's three textures |
 | `owl3d-assets shaders <folder> <out folder>` | The `.slang` files as OpenGL ES 3.1 |
 
@@ -42,11 +42,13 @@ The tool reads a glTF of one mesh, with normals, tangents, UVs and pictures.
 
 A model is put in the middle of the world and made 3.2 units long (the cube is
 2 wide). What its material says is see-through (`alphaMode` `BLEND`) is drawn
-last, and casts no shadow.
+last, and casts no shadow. Poly Haven's glTFs lose the glass's alpha, since their
+pictures are JPEG: such a pane is made 18 % opaque.
 
-A new material also needs a line in `kLooks` (`src/cubeview.cpp`), its name in
-`i18n/owl3d_pt_BR.ts`, and its author in `textures/README.md` and in the app's
-credits (`qml/CreditsPage.qml`).
+A new material or model also needs a line in `kLooks` (`src/cubeview.cpp`), its
+name in `i18n/owl3d_pt_BR.ts`, and its author in `textures/README.md` or
+`models/README.md` and in the app's credits (`qml/CreditsPage.qml`). A model is
+also a row of `tests/tst_model.cpp`.
 
 ## How it is made
 

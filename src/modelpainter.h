@@ -37,9 +37,11 @@ class ModelPainter {
     std::uint32_t pieces;   /**< So much of the confetti. */
   };
 
-  /** What it wears: a material, by its name (materialOf()), or glass, which
-   * is made for a shape. */
-  using Skin = std::variant<QString, Shape>;
+  /** The model's own pictures. */
+  struct Own {};
+  /** What it wears: that, a material by its name (materialOf()), or glass,
+   * which is made for a shape. */
+  using Skin = std::variant<Own, QString, Shape>;
   [[nodiscard]] static owl::gl::Result<ModelPainter> create(const Model& model,
                                                             const Skin& skin);
 

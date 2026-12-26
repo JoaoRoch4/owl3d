@@ -29,7 +29,7 @@ std::expected<owl::image::Pixels, std::string> readPicture(
  * the user, 2026-12-26: "Usa 8x8"): 2 bits a pixel, which the GPU keeps as
  * they are. The file has the first row on top, as the picture.
  */
-std::expected<void, std::string> writeTexture(const std::filesystem::path& path,
-                                              const owl::image::Pixels& pixels);
+std::expected<std::vector<std::byte>, std::string> textureOf(
+    const owl::image::Pixels& pixels);
 
 #endif  // PICTURES_H

@@ -55,7 +55,7 @@ struct Look {
   };
   const char* name;
   Kind kind = Kind::kSkin;
-  /** Its pictures, among the demo's: materialOf(). */
+  /** Its pictures, among the demo's: materialOf(). A model's one file. */
   const char* pictures = "";
   /** Times their color: the stone's are of a very dark one. */
   float paler = 1;
@@ -65,14 +65,12 @@ struct Look {
    * were made for (tools/assets/README.md). */
   float relief = 0;
 };
-/** The user's: the glass, the stone, and on 2026-12-26 the model ("Adicione
- * esse modelo no owl3d") and seven materials of Poly Haven's. */
+/** The user's: the glass, the stone, and on 2026-12-26 seven materials more,
+ * the compressor ("Adicione esse modelo no owl3d") and five models ("Baixa
+ * alguns modelos 3d"), all of Poly Haven's. */
 constexpr std::array kLooks{
     Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Glass"),
          .kind = Look::Kind::kGlass},
-    Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Air compressor"),
-         .kind = Look::Kind::kModel,
-         .pictures = "compressor"},
     Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Stone"),
          .pictures = "rock",
          .paler = 2.2F,
@@ -97,7 +95,25 @@ constexpr std::array kLooks{
          .relief = 0.1F},
     Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Whitewashed brick"),
          .pictures = "whitewashed",
-         .relief = 0.055F}};
+         .relief = 0.055F},
+    Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Air compressor"),
+         .kind = Look::Kind::kModel,
+         .pictures = "compressor"},
+    Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Treasure chest"),
+         .kind = Look::Kind::kModel,
+         .pictures = "chest"},
+    Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Lantern"),
+         .kind = Look::Kind::kModel,
+         .pictures = "lantern"},
+    Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Ukulele"),
+         .kind = Look::Kind::kModel,
+         .pictures = "ukulele"},
+    Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Movie camera"),
+         .kind = Look::Kind::kModel,
+         .pictures = "moviecamera"},
+    Look{.name = QT_TRANSLATE_NOOP("owl3d::CubeView", "Fuel barrel"),
+         .kind = Look::Kind::kModel,
+         .pictures = "barrel"}};
 
 [[nodiscard]] const Look& lookAt(int which) {
   return kLooks.at(static_cast<std::size_t>(which));
@@ -489,10 +505,18 @@ class CubeNode final : public QSGRenderNode {
       material_.emplace(std::move(*material));
     }
     if (model_ && !painter_) {
-      auto painter =
-          ModelPainter::create(*model_, look.kind == Look::Kind::kGlass
-                                            ? ModelPainter::Skin(frame_.shape)
-                                            : ModelPainter::Skin(pictures));
+      const auto skin = [&]() -> ModelPainter::Skin {
+        switch (look.kind) {
+          case Look::Kind::kGlass:
+            return frame_.shape;
+          case Look::Kind::kSkin:
+            return pictures;
+          case Look::Kind::kModel:
+            break;
+        }
+        return ModelPainter::Own{};
+      };
+      auto painter = ModelPainter::create(*model_, skin());
       if (!painter) return std::unexpected(painter.error());
       painter_.emplace(std::move(*painter));
     }
@@ -551,20 +575,6 @@ CubeView::CubeView(QQuickItem* parent)
   setFlag(ItemHasContents);
   connect(Quality::instance(), &Quality::changed, this, &QQuickItem::update);
   goThere();
-  pool_.start([this] {
-    const std::shared_ptr<const Model> model =
-        readModelOf(QStringLiteral(":/demo/compressor.mesh"));
-    QMetaObject::invokeMethod(
-        this,
-        [this, model] {
-          if (!model) return refuse("the model can't be read");
-          compressor_ = model;
-          settle();
-          update();
-          emit readyChanged();
-        },
-        Qt::QueuedConnection);
-  });
 }
 
 void CubeView::goThere() {
@@ -610,8 +620,7 @@ void CubeView::setLook(int look) {
     return;
   }
   look_ = look;
-  settle();
-  update();
+  bring();
   emit lookChanged();
 }
 
@@ -627,38 +636,51 @@ void CubeView::setShape(int shape) {
     return;
   }
   shape_ = shape;
+  bring();
   emit shapeChanged();
-  const Shape wanted = kShapes.at(static_cast<std::size_t>(shape));
-  if (wanted == Shape::kCube) {
-    shaped_.reset();
-    settle();
-    update();
-    return;
+}
+
+void CubeView::bring() {
+  const Look& look = lookAt(look_);
+  const bool model = look.kind == Look::Kind::kModel;
+  const Shape shape =
+      model ? Shape::kCube : kShapes.at(static_cast<std::size_t>(shape_));
+  if (!model && shape == Shape::kCube) return show({.look = look_});
+  if (!model && shown_.shape == shape) {
+    return show({.look = look_, .shape = shape, .model = shown_.model});
   }
-  // The one before stays until this one is made.
-  pool_.start([this, shape, wanted] {
-    const auto model = std::make_shared<const Model>(modelOf(wanted));
+  // What is there stays until this one is read or made.
+  pool_.start([this, look = look_, asked = shape_, model, shape,
+               name = QString::fromLatin1(look.pictures)] {
+    const std::shared_ptr<const Model> made =
+        model ? readModelOf(QStringLiteral(":/demo/") + name +
+                            QStringLiteral(".owl3"))
+              : std::make_shared<const Model>(modelOf(shape));
     QMetaObject::invokeMethod(
         this,
-        [this, shape, model] {
-          if (shape != shape_) return;  // Changed again meanwhile.
-          shaped_ = model;
-          settle();
-          update();
+        [this, look, asked, shape, made] {
+          // Changed again meanwhile: that one is on its way.
+          if (look != look_ || asked != shape_) return;
+          if (!made) return refuse("the model can't be read");
+          show({.look = look, .shape = shape, .model = made});
         },
         Qt::QueuedConnection);
   });
 }
 
-std::shared_ptr<const Model> CubeView::model() const {
-  return shaped() ? shaped_ : compressor_;
+void CubeView::show(Shown shown) {
+  shown_ = std::move(shown);
+  // The model keeps its skin alive.
+  world_.setSolid(shown_.model ? std::shared_ptr<const Solid>(
+                                     shown_.model, &shown_.model->skin)
+                               : nullptr);
+  update();
 }
 
-void CubeView::settle() {
-  const std::shared_ptr<const Model> shown = model();
-  // The model keeps its skin alive.
-  world_.setSolid(shown ? std::shared_ptr<const Solid>(shown, &shown->skin)
-                        : nullptr);
+bool CubeView::settled() const {
+  return shown_.look == look_ &&
+         (!shaped() ||
+          shown_.shape == kShapes.at(static_cast<std::size_t>(shape_)));
 }
 
 void CubeView::advance(qreal seconds) {
@@ -735,11 +757,11 @@ QSGNode* CubeView::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
           });
         });
   }
-  Frame frame = frameOf(world_, *place_, size(), look_, model().get(),
-                        *Quality::instance());
+  Frame frame = frameOf(world_, *place_, size(), shown_.look,
+                        shown_.model.get(), *Quality::instance());
   frame.pixels = window()->effectiveDevicePixelRatio();
-  frame.shape = kShapes.at(static_cast<std::size_t>(shape_));
-  node->set(frame, model(), place_);
+  frame.shape = shown_.shape;
+  node->set(frame, shown_.model, place_);
   return node;
 }
 

@@ -18,8 +18,8 @@ namespace {
 static_assert(std::endian::native == std::endian::little,
               "the file's numbers are the phone's own");
 
-/** The file: this, the vertices, the indices and the distances, each of
- * these 32767ths of reach. */
+/** The file: this, the vertices, the indices, the distances, each of these
+ * 32767ths of reach, and the pictures. */
 struct Header {
   std::array<char, 4> magic;
   std::uint32_t version;
@@ -30,10 +30,11 @@ struct Header {
   std::array<float, 3> first;
   float cell;
   float reach;
+  std::array<std::uint32_t, 3> pictures; /**< Their bytes. */
 };
-static_assert(sizeof(Header) == 52);
+static_assert(sizeof(Header) == 64);
 
-constexpr std::array<char, 4> kMagic{'O', 'W', 'L', 'M'};
+constexpr std::array<char, 4> kMagic{'O', 'W', 'L', '3'};
 constexpr std::uint32_t kVersion = 1;
 constexpr float kWhole = 32767;
 /** Far over any model for a phone: a broken header asks for no memory. */
@@ -82,9 +83,12 @@ std::optional<Model> readModel(std::span<const std::byte> file) {
   const auto distances =
       take<std::int16_t>(file, std::size_t{header.points[0]} *
                                    header.points[1] * header.points[2]);
+  auto color = take<std::byte>(file, header.pictures[0]);
+  auto normal = take<std::byte>(file, header.pictures[1]);
+  auto arm = take<std::byte>(file, header.pictures[2]);
   // The GPU would read past the vertices.
-  if (!vertices || !indices || !distances || !file.empty() ||
-      std::ranges::max(*indices) >= header.vertices) {
+  if (!vertices || !indices || !distances || !color || !normal || !arm ||
+      !file.empty() || std::ranges::max(*indices) >= header.vertices) {
     return std::nullopt;
   }
   Solid::Grid grid{.size = header.points,
@@ -100,7 +104,10 @@ std::optional<Model> readModel(std::span<const std::byte> file) {
                .indices = std::move(*indices),
                .opaque = header.opaque,
                .reach = header.reach,
-               .skin = Solid(std::move(grid))};
+               .skin = Solid(std::move(grid)),
+               .pictures = {.color = std::move(*color),
+                            .normal = std::move(*normal),
+                            .arm = std::move(*arm)}};
 }
 
 std::vector<std::byte> writeModel(const Model& model) {
@@ -114,7 +121,10 @@ std::vector<std::byte> writeModel(const Model& model) {
       .points = grid.size,
       .first = {grid.first.x(), grid.first.y(), grid.first.z()},
       .cell = grid.cell,
-      .reach = model.reach};
+      .reach = model.reach,
+      .pictures = {static_cast<std::uint32_t>(model.pictures.color.size()),
+                   static_cast<std::uint32_t>(model.pictures.normal.size()),
+                   static_cast<std::uint32_t>(model.pictures.arm.size())}};
   std::vector<std::int16_t> distances;
   distances.reserve(grid.away.size());
   std::ranges::transform(
@@ -127,6 +137,9 @@ std::vector<std::byte> writeModel(const Model& model) {
   put(file, std::span(model.vertices));
   put(file, std::span(model.indices));
   put(file, std::span(std::as_const(distances)));
+  put(file, std::span(model.pictures.color));
+  put(file, std::span(model.pictures.normal));
+  put(file, std::span(model.pictures.arm));
   return file;
 }
 

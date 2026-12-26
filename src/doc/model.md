@@ -15,12 +15,13 @@ A model ready to be drawn: one mesh, already the world's size and in its middle,
 | `opaque` | `std::uint32_t` | How many of `indices` come before the see-through ones. |
 | `reach` | `float` | Half the model's longest side, in units. The cube is 2 units wide. |
 | `skin` | `Solid` | The surface for the confetti. |
+| `pictures` | `Model::Pictures` | The material: `color`, `normal` and `arm`, each the bytes of a KTX2 file. Empty for a shape. |
 
 ## Functions
 
 #### std::optional\<Model\> readModel(std::span\<const std::byte\> file)
 
-Reads a `.mesh` file. Returns `std::nullopt` when the file is broken, cut short, has bytes left over, is of another version, or has an index to a vertex it doesn't have. Safe on any thread.
+Reads a `.owl3` file. Returns `std::nullopt` when the file is broken, cut short, has bytes left over, is of another version, or has an index to a vertex it doesn't have. Safe on any thread.
 
 #### std::vector\<std::byte\> writeModel(const Model& model)
 
@@ -28,7 +29,15 @@ The same file, from a model. Places and normals come back as they were; the dist
 
 ## The file
 
-Numbers are little-endian. A header of 52 bytes (`OWLM`, version 1, the counts, the grid's size, origin and cell, `reach`) comes first, then the vertices, the indices and the grid's distances as 16-bit integers.
+One `.owl3` has all of a model. Numbers are little-endian, and the parts follow each other with nothing between them.
+
+| Part | What it has |
+|---|---|
+| Header, 64 bytes | `OWL3`; version 1; how many vertices, indices and opaque indices; the grid's points along x, y and z, its first point and its cell; `reach`; the bytes of each of the three pictures |
+| Vertices | 20 bytes each (`owl::pbr::Vertex`) |
+| Indices | 32 bits each |
+| Distances | 16 bits each, in 32767ths of `reach`, by z, then y, then x |
+| Pictures | Three KTX2 files whole: color, normals, and occlusion with roughness and metalness |
 
 ## Dependencies
 
@@ -38,7 +47,7 @@ Numbers are little-endian. A header of 52 bytes (`OWLM`, version 1, the counts, 
 ## Usage example
 
 ```cpp
-const QByteArray file = owl3d::bytesOf(":/demo/compressor.mesh");
+const QByteArray file = owl3d::bytesOf(":/demo/compressor.owl3");
 if (const auto model = owl3d::readModel(std::as_bytes(std::span(file)))) {
   qInfo() << model->indices.size() / 3 << "triangles";
 }

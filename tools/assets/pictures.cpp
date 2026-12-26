@@ -60,17 +60,14 @@ std::expected<owl::image::Pixels, std::string> readPicture(
   return std::move(*pixels);
 }
 
-std::expected<void, std::string> writeTexture(
-    const std::filesystem::path& path, const owl::image::Pixels& pixels) {
+std::expected<std::vector<std::byte>, std::string> textureOf(
+    const owl::image::Pixels& pixels) {
   const auto cores = static_cast<int>(std::thread::hardware_concurrency());
   const auto blocks = owl::texture::compress(pixels, Gpu::kAstc8x8,
                                              std::max(cores, 1), kEffort);
-  if (!blocks) {
-    return std::unexpected(path.string() + ": " + blocks.error().message);
-  }
+  if (!blocks) return std::unexpected(blocks.error().message);
   const auto file = KtxImg::store(*blocks, kZstd);
-  if (!file) {
-    return std::unexpected(path.string() + ": " + file.error().message);
-  }
-  return writeFile(path, file->bytes());
+  if (!file) return std::unexpected(file.error().message);
+  const auto bytes = file->bytes();
+  return std::vector<std::byte>(bytes.begin(), bytes.end());
 }

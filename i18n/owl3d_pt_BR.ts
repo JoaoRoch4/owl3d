@@ -12,14 +12,6 @@
         <translation>Os HDRIs %1 e %2, de %3.</translation>
     </message>
     <message>
-        <source>Owl 3D: a cube and a model drawn with OpenGL ES, in Qt Quick.</source>
-        <translation>Owl 3D: um cubo e um modelo desenhados com OpenGL ES, no Qt Quick.</translation>
-    </message>
-    <message>
-        <source>The model</source>
-        <translation>O modelo</translation>
-    </message>
-    <message>
         <source>%1, by %2.</source>
         <translation>%1, de %2.</translation>
     </message>
@@ -36,8 +28,20 @@
         <translation>%1, %2 e %3, de %4.</translation>
     </message>
     <message>
-        <source>The light, the model and the materials come from %1, in the public domain (CC0).</source>
-        <translation>A luz, o modelo e os materiais vêm da %1, em domínio público (CC0).</translation>
+        <source>Owl 3D: shapes and models drawn with OpenGL ES, in Qt Quick.</source>
+        <translation>Owl 3D: formas e modelos desenhados com OpenGL ES, no Qt Quick.</translation>
+    </message>
+    <message>
+        <source>The models</source>
+        <translation>Os modelos</translation>
+    </message>
+    <message>
+        <source>%1, by %2 and %3.</source>
+        <translation>%1, de %2 e %3.</translation>
+    </message>
+    <message>
+        <source>The light, the models and the materials come from %1, in the public domain (CC0).</source>
+        <translation>A luz, os modelos e os materiais vêm da %1, em domínio público (CC0).</translation>
     </message>
     <message>
         <source>The icons</source>
@@ -221,6 +225,26 @@
     <message>
         <source>Whitewashed brick</source>
         <translation>Tijolo caiado</translation>
+    </message>
+    <message>
+        <source>Treasure chest</source>
+        <translation>Baú do tesouro</translation>
+    </message>
+    <message>
+        <source>Lantern</source>
+        <translation>Lanterna</translation>
+    </message>
+    <message>
+        <source>Ukulele</source>
+        <translation>Ukulele</translation>
+    </message>
+    <message>
+        <source>Movie camera</source>
+        <translation>Filmadora</translation>
+    </message>
+    <message>
+        <source>Fuel barrel</source>
+        <translation>Barril</translation>
     </message>
 </context>
 <context>

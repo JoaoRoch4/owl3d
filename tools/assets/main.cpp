@@ -4,7 +4,7 @@
 // 2026-12-26: "Adicione esse modelo no owl3d", "Faz em c++"). README.md, in
 // this folder, says how.
 //
-//   owl3d-assets model <model.gltf> <out/name>   name.mesh and its textures
+//   owl3d-assets model <model.gltf> <out/name>   name.owl3, all of it
 //   owl3d-assets material <any.gltf> <out/name> <heights> <relief>
 //                                                its first material's textures
 //   owl3d-assets shaders <folder> <out folder>   the .slang, as OpenGL ES
@@ -63,10 +63,6 @@ std::expected<owl::image::Pixels, QString> pictureOf(const QByteArray& file,
   return told(readPicture(std::as_bytes(std::span(file))), of + ": ");
 }
 
-Done writeTexture(const QString& path, const owl::image::Pixels& pixels) {
-  return told(::writeTexture(path.toStdString(), pixels));
-}
-
 std::uint32_t packed(QVector3D way, int side = 0) {
   return owl::pbr::packed({way.x(), way.y(), way.z()}, side);
 }
@@ -99,7 +95,12 @@ QVector3D settle(Mesh& mesh) {
   return half * scale;
 }
 
-/** How opaque each corner is: the see-through picture's alpha there. */
+/** How opaque a pane of glass is, where its picture doesn't say. */
+constexpr float kPane = 0.18F;
+
+/** How opaque each corner is: the see-through picture's alpha there. One with
+ * no alpha at all, as Poly Haven's glTFs have (their pictures are JPEG), is of
+ * glass. */
 std::expected<std::vector<float>, QString> opacityOf(const Mesh& mesh) {
   std::vector<float> opaque(mesh.corners.size(), 1.0F);
   if (mesh.see_through.empty()) return opaque;
@@ -117,6 +118,10 @@ std::expected<std::vector<float>, QString> opacityOf(const Mesh& mesh) {
     const auto x = static_cast<std::size_t>(texel(uv.x(), picture->size.width));
     opaque[i] =
         static_cast<float>(std::to_integer<int>(row[(x * 4) + 3])) / 255;
+  }
+  if (std::ranges::all_of(mesh.see_through,
+                          [&](std::uint32_t i) { return opaque[i] == 1.0F; })) {
+    for (const std::uint32_t i : mesh.see_through) opaque[i] = kPane;
   }
   return opaque;
 }
@@ -156,14 +161,14 @@ void fill(Model& model, const Mesh& mesh, std::span<const float> opaque) {
 }
 
 /**
- * The three pictures a material is drawn with: name_color, name_normal and
- * name_arm, three numbers in one. open is its ambient occlusion, side x side
+ * The three pictures a material is drawn with, as KTX2 files: color, normal and
+ * arm, three numbers in one. open is its ambient occlusion, side x side
  * of it; then come the roughness and, of a model, the metalness. Of a wall,
  * which is of no metal, the height (relief's).
  */
-Done writeMaterial(const QString& name, const Material& material,
-                   std::span<const float> open, int side,
-                   const Relief* relief = nullptr) {
+std::expected<Model::Pictures, QString> picturesOf(
+    const Material& material, std::span<const float> open, int side,
+    const Relief* relief = nullptr) {
   const auto color = pictureOf(material.color, "the color");
   if (!color) return Failed(color.error());
   const auto normal = pictureOf(material.normal, "the normals");
@@ -192,9 +197,17 @@ Done writeMaterial(const QString& name, const Material& material,
                                         : number(texel[2]) * material.metal);
     }
   }
-  return writeTexture(name + "_color.ktx2", *color)
-      .and_then([&] { return writeTexture(name + "_normal.ktx2", *normal); })
-      .and_then([&] { return writeTexture(name + "_arm.ktx2", *arm); });
+  Model::Pictures made;
+  const auto put = [](std::vector<std::byte>& into,
+                      const owl::image::Pixels& pixels) -> Done {
+    return told(textureOf(pixels)).transform([&](std::vector<std::byte> ktx2) {
+      into = std::move(ktx2);
+    });
+  };
+  return put(made.color, *color)
+      .and_then([&] { return put(made.normal, *normal); })
+      .and_then([&] { return put(made.arm, *arm); })
+      .transform([&] { return std::move(made); });
 }
 
 /** A picture of heights, all but its few extremes from 0 to 1. */
@@ -240,16 +253,18 @@ Done makeModel(const QStringList& words) {
       .indices = {},
       .opaque = 0,
       .reach = std::max({half.x(), half.y(), half.z()}),
-      .skin = owl3d::Solid(distancesOf(tree, half, kCell, kMargin, kFurthest))};
+      .skin = owl3d::Solid(distancesOf(tree, half, kCell, kMargin, kFurthest)),
+      .pictures = {}};
   fill(model, *mesh, *opaque);
   QTextStream(stdout) << model.vertices.size() << " vertices, "
                       << model.indices.size() / 3 << " triangles, "
                       << model.skin.grid().away.size() << " distances\n";
-  return told(writeFile((to + ".mesh").toStdString(), writeModel(model)))
-      .and_then([&] {
-        return writeMaterial(to, mesh->material,
-                             occlusionOf(*mesh, tree, kOcclusionSide, kShade),
-                             kOcclusionSide);
+  return picturesOf(mesh->material,
+                    occlusionOf(*mesh, tree, kOcclusionSide, kShade),
+                    kOcclusionSide)
+      .and_then([&](Model::Pictures pictures) {
+        model.pictures = std::move(pictures);
+        return told(writeFile((to + ".owl3").toStdString(), writeModel(model)));
       });
 }
 
@@ -261,8 +276,17 @@ Done makeMaterial(const QStringList& words) {
   if (deep <= 0) return Failed(words[3] + ": a relief is in units, as 0.05");
   const auto relief = reliefOf(words[2], deep);
   if (!relief) return Failed(relief.error());
-  return writeMaterial(words[1], *material, occlusionOf(*relief), relief->side,
-                       &*relief);
+  return picturesOf(*material, occlusionOf(*relief), relief->side, &*relief)
+      .and_then([&](const Model::Pictures& made) {
+        const auto put = [&](const char* what,
+                             const std::vector<std::byte>& ktx2) {
+          const QString path = words[1] + what + ".ktx2";
+          return told(writeFile(path.toStdString(), ktx2));
+        };
+        return put("_color", made.color)
+            .and_then([&] { return put("_normal", made.normal); })
+            .and_then([&] { return put("_arm", made.arm); });
+      });
 }
 
 /** skins.slang's wallFragment: skins.wallFragment.gles. In OpenGL ES 3.1's, as

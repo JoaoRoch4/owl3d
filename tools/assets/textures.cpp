@@ -52,7 +52,10 @@ int main(int argc, char* argv[]) {
                                 });
                           })
                           .and_then([&](const owl::image::Pixels& pixels) {
-                            return writeTexture(to, pixels);
+                            return textureOf(pixels);
+                          })
+                          .and_then([&](const std::vector<std::byte>& ktx2) {
+                            return writeFile(to, ktx2);
                           });
     if (!done) {
       std::cerr << done.error() << '\n';

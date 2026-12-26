@@ -58,7 +58,7 @@ qt_add_resources(owl3d_scene "shaders" PREFIX "/shaders" BASE shaders
 file(GLOB textures CONFIGURE_DEPENDS textures/*.ktx2)
 qt_add_resources(owl3d_scene "demo" PREFIX "/demo" BASE textures
     FILES ${textures} textures/simons_town_rocks.hdr textures/golden_bay.hdr)
-file(GLOB models CONFIGURE_DEPENDS models/*.mesh models/*.ktx2)
+file(GLOB models CONFIGURE_DEPENDS models/*.owl3)
 qt_add_resources(owl3d_scene "models" PREFIX "/demo" BASE models FILES ${models})
 
 # owl3d_program(<target>): what a program with the scene links.

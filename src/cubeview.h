@@ -13,18 +13,18 @@
 #include <memory>
 
 #include "cubeworld.h"
+#include "shape.h"
 
 namespace owl3d {
 
 struct Environment;
-struct Model;
 
 /**
  * The demo's picture: CubeWorld, drawn with OpenGL ES (owl::gl) among the
  * scene graph's own commands, in the light of a place: its HDRI, by day or by
- * night. The place and the model are read on a thread of the pool, so all of
- * it comes a moment after the window. Scene.qml passes the fingers and the
- * time on.
+ * night. The place is read on a thread of the pool, so it comes a moment after
+ * the window; so is a model once it is chosen, and what was there stays until
+ * then. Scene.qml passes the fingers and the time on.
  *
  * Nothing moves by itself: advance() does it, once a frame. Never put it in
  * an item with a layer: it would come out upside down there.
@@ -35,7 +35,7 @@ class CubeView : public QQuickItem {
   /** False where GLES can't draw it: a window of another API, or a driver
    * that refused the shaders. */
   Q_PROPERTY(bool drawn READ drawn NOTIFY drawnChanged FINAL)
-  /** The place and the model were read, and the cube is there with them. */
+  /** The place was read, and the cube is there in its light. */
   Q_PROPERTY(bool ready READ ready NOTIFY readyChanged FINAL)
   /** Which place: at first, the one the hour asks for. */
   Q_PROPERTY(bool night READ night WRITE setNight NOTIFY nightChanged FINAL)
@@ -57,7 +57,7 @@ class CubeView : public QQuickItem {
   explicit CubeView(QQuickItem* parent = nullptr);
 
   bool drawn() const { return drawn_; }
-  bool ready() const { return compressor_ != nullptr && place_ != nullptr; }
+  bool ready() const { return place_ != nullptr; }
   bool night() const { return night_; }
   void setNight(bool night);
   static QStringList looks();
@@ -67,6 +67,9 @@ class CubeView : public QQuickItem {
   int shape() const { return shape_; }
   void setShape(int shape);
   bool shaped() const;
+  /** What is drawn is what was asked for: a model takes a moment to read, and
+   * a shape to make. */
+  [[nodiscard]] bool settled() const;
   QString driver() const { return driver_; }
   /** Whether it is dark at that hour of the day. */
   static bool darkAt(int hour) { return hour < 6 || hour >= 18; }
@@ -100,19 +103,25 @@ class CubeView : public QQuickItem {
   void findOut();
   /** Reads night_'s place, off this thread. */
   void goThere();
-  /** What is in the cube's place; none if it is there. */
-  std::shared_ptr<const Model> model() const;
-  /** What the confetti lands on is what is looked at. */
-  void settle();
+  /** What is drawn: look_ and shape_, or the ones before while their model is
+   * read or made. */
+  struct Shown {
+    int look = 0;
+    Shape shape = Shape::kCube;
+    std::shared_ptr<const Model> model{}; /**< None for the cube. */
+  };
+  /** Brings what look_ and shape_ ask for, off this thread if it takes long. */
+  void bring();
+  /** Draws it, and the confetti lands on it. */
+  void show(Shown shown);
   void refuse(const char* why);
 
   CubeWorld world_;
-  std::shared_ptr<const Model> compressor_;
-  std::shared_ptr<const Model> shaped_; /**< shape_'s; none for the cube. */
   std::shared_ptr<const Environment> place_;
   bool night_;
   int look_ = 0;
   int shape_ = 0;
+  Shown shown_;
   QString driver_;
   bool drawn_ = false;
   bool refused_ = false;

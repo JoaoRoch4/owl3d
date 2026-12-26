@@ -3,6 +3,7 @@
 #include <QElapsedTimer>
 #include <QTest>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <memory>
@@ -47,7 +48,10 @@ Model triangle() {
               .indices = {0, 1, 2},
               .opaque = 3,
               .reach = 1.5F,
-              .skin = ball()};
+              .skin = ball(),
+              .pictures = {.color = {std::byte{1}, std::byte{2}},
+                           .normal = {std::byte{3}},
+                           .arm = {}}};
   for (std::int16_t i = 0; i < 3; ++i) {
     model.vertices.push_back(
         {.at = {i, 0, 0, 32767}, .normal = 1, .tangent = 2, .uv = {0, 65535}});
@@ -70,6 +74,9 @@ class TestModel : public QObject {
     QCOMPARE(back->indices, model.indices);
     QCOMPARE(back->opaque, model.opaque);
     QCOMPARE(back->reach, model.reach);
+    QVERIFY(back->pictures.color == model.pictures.color);
+    QVERIFY(back->pictures.normal == model.pictures.normal);
+    QVERIFY(back->pictures.arm.empty());
     QCOMPARE(back->skin.grid().size, model.skin.grid().size);
     QVERIFY(std::abs(back->skin.outside({1.2F, 0, 0}) - 0.2F) < 0.001F);
   }
@@ -187,23 +194,41 @@ class TestModel : public QObject {
     QVERIFY(ring->skin.outside({0, 0.92F, 0}) < -0.3F);
   }
 
-  // The user's compressor, as the app carries it.
-  void theCompressorIsWhole() {
-    const QByteArray file = owl3d::bytesOf(":/demo/compressor.mesh");
+  // The models the app carries, each with its three pictures.
+  void aModelOfTheAppIsWhole_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<int>("triangles");
+    QTest::addColumn<int>("see_through"); /**< Of them. */
+    QTest::newRow("compressor") << "compressor" << 79042 << 256;
+    QTest::newRow("chest") << "chest" << 103330 << 0;
+    QTest::newRow("lantern") << "lantern" << 33902 << 3072;
+    QTest::newRow("ukulele") << "ukulele" << 8912 << 0;
+    QTest::newRow("moviecamera") << "moviecamera" << 18682 << 2068;
+    QTest::newRow("barrel") << "barrel" << 2682 << 0;
+  }
+  void aModelOfTheAppIsWhole() {
+    QFETCH(const QString, name);
+    QFETCH(const int, triangles);
+    QFETCH(const int, see_through);
+    const QByteArray file = owl3d::bytesOf(":/demo/" + name + ".owl3");
     const auto model = readModel(std::as_bytes(std::span(file)));
     QVERIFY(model.has_value());
-    QCOMPARE(model->indices.size() / 3, std::size_t{79042});
-    // The gauge's glass.
-    QCOMPARE((model->indices.size() - model->opaque) / 3, std::size_t{256});
+    QCOMPARE(static_cast<int>(model->indices.size() / 3), triangles);
+    QCOMPARE(static_cast<int>((model->indices.size() - model->opaque) / 3),
+             see_through);
     QVERIFY(std::abs(model->reach - 1.6F) < 0.001F);
-    for (const char* what : {"color", "normal", "arm"}) {
-      QVERIFY(!owl3d::bytesOf(QStringLiteral(":/demo/compressor_%1.ktx2")
-                                  .arg(QLatin1StringView(what)))
-                   .isEmpty());
+    // Its pictures, each a KTX2 file by its first bytes.
+    constexpr std::array kKtx2{std::byte{0xAB}, std::byte{'K'}, std::byte{'T'},
+                               std::byte{'X'},  std::byte{' '}, std::byte{'2'}};
+    for (const auto* picture : {&model->pictures.color, &model->pictures.normal,
+                                &model->pictures.arm}) {
+      QVERIFY(picture->size() > kKtx2.size());
+      QVERIFY(
+          std::ranges::equal(std::span(*picture).first(kKtx2.size()), kKtx2));
     }
-    // Its tank is inside, and what is over it isn't.
-    QVERIFY(model->skin.outside({0, -0.2F, 0}) < 0);
-    QVERIFY(model->skin.outside({0, 1.4F, 0}) > 0);
+    // It has an inside for the confetti to stay out of, and an outside.
+    QVERIFY(std::ranges::min(model->skin.grid().away) < -0.01F);
+    QVERIFY(model->skin.outside({1.7F, 1.7F, 1.7F}) > 0);
   }
 };
 

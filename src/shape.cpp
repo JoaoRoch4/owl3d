@@ -262,7 +262,8 @@ Model Builder::finished() && {
                .indices = std::move(indices_),
                .opaque = opaque,
                .reach = reach,
-               .skin = solidOf(skin_, reach)};
+               .skin = solidOf(skin_, reach),
+               .pictures = {}};
 }
 
 /** One of a box's six faces: out of it, and right and up on it. */

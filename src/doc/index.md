@@ -4,7 +4,7 @@ Reference for the C++ that reads, holds and draws a model in Owl 3D.
 
 | Page | What it documents |
 |---|---|
-| [model.md](model.md) | `Model`, and the functions that read and write a `.mesh` file |
+| [model.md](model.md) | `Model`, and the functions that read and write a `.owl3` file |
 | [Solid.md](Solid.md) | `Solid`, the surface the confetti lands on |
 | [shape.md](shape.md) | The shapes a material or the glass can have |
 | [ModelPainter.md](ModelPainter.md) | `ModelPainter`, which draws a model and its shadows |

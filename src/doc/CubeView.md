@@ -18,13 +18,13 @@ The QML item that shows the scene: a cube or a model under falling confetti, in 
 | Property | Type | READ | WRITE | NOTIFY | Description |
 |---|---|---|---|---|---|
 | `drawn` | `bool` | `drawn` | | `drawnChanged` | False where OpenGL ES can't draw it: a window of another API, or a driver that refused the shaders. Read-only. |
-| `ready` | `bool` | `ready` | | `readyChanged` | The place and the model were read. Nothing is drawn before. Read-only. |
+| `ready` | `bool` | `ready` | | `readyChanged` | The place was read. Nothing is drawn before. Read-only. |
 | `night` | `bool` | `night` | `setNight` | `nightChanged` | Which place lights the scene. At first, the one the hour asks for. |
-| `looks` | `QStringList` | `looks` | | | What can be looked at, by its translated name: the glass cube, the compressor, the materials. Constant. |
+| `looks` | `QStringList` | `looks` | | | What can be looked at, by its translated name: the glass, the materials, the models. Constant. |
 | `look` | `int` | `look` | `setLook` | `lookChanged` | Which of `looks` is shown, 0 (glass) at first. A number that isn't in the list changes nothing. |
 | `shapes` | `QStringList` | `shapes` | | | The shapes, by their translated names. Constant. |
 | `shape` | `int` | `shape` | `setShape` | `shapeChanged` | Which of `shapes`, 0 (the cube) at first. It is made on a pool thread; the one before stays until it is ready. |
-| `shaped` | `bool` | `shaped` | | `lookChanged` | Whether what is looked at has the shape: the compressor has its own. Read-only. |
+| `shaped` | `bool` | `shaped` | | `lookChanged` | Whether what is looked at has the shape: a model has its own. Read-only. |
 | `driver` | `QString` | `driver` | | `driverChanged` | The GPU and its OpenGL ES version, once it drew. Read-only. |
 
 ## Invokable methods

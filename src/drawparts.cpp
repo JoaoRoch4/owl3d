@@ -57,6 +57,20 @@ owl::gl::Result<Pipeline> pipelineOf(const QString& vertex,
                            .name = name});
 }
 
+namespace {
+
+owl::gl::Result<Material> materialOf(std::span<const std::byte> color,
+                                     std::span<const std::byte> normal,
+                                     std::span<const std::byte> arm) {
+  owl::pbr::Device<kApi> device;
+  return Material::create(device, {.color = {.bytes = color},
+                                   .normal = {.bytes = normal},
+                                   .arm = {.bytes = arm}})
+      .transform_error(&glError);
+}
+
+}  // namespace
+
 owl::gl::Result<Material> materialOf(const QString& name) {
   const auto file = [&](const char* what) {
     return bytesOf(QStringLiteral(":/demo/") + name + '_' +
@@ -65,14 +79,14 @@ owl::gl::Result<Material> materialOf(const QString& name) {
   const QByteArray color = file("color");
   const QByteArray normal = file("normal");
   const QByteArray arm = file("arm");
-  const auto picture = [](const QByteArray& ktx2) {
-    return owl::pbr::Picture{.bytes = std::as_bytes(std::span(ktx2))};
+  const auto bytes = [](const QByteArray& ktx2) {
+    return std::as_bytes(std::span(ktx2));
   };
-  owl::pbr::Device<kApi> device;
-  return Material::create(device, {.color = picture(color),
-                                   .normal = picture(normal),
-                                   .arm = picture(arm)})
-      .transform_error(&glError);
+  return materialOf(bytes(color), bytes(normal), bytes(arm));
+}
+
+owl::gl::Result<Material> materialOf(const Model::Pictures& pictures) {
+  return materialOf(pictures.color, pictures.normal, pictures.arm);
 }
 
 owl::gl::Error glError(owl::pbr::Error error) {

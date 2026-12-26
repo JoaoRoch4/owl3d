@@ -16,7 +16,7 @@ A cube needs no depth buffer, because `CubeWorld::order()` says what goes before
 
 #### static owl::gl::Result\<ModelPainter\> create(const Model& model, const Skin& skin)
 
-Compiles the programs and uploads the mesh. `skin` is a material's name, as `materialOf()` takes it, or the `Shape` whose glass it is. The model isn't kept.
+Compiles the programs and uploads the mesh. `skin` is `Own` for the model's own pictures, a material's name, as `materialOf()` takes it, or the `Shape` whose glass it is. The model isn't kept.
 
 #### bool bends() const
 

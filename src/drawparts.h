@@ -83,6 +83,9 @@ constexpr std::uint32_t kQuadVertices = 6;
 /** name_color.ktx2, name_normal.ktx2 and name_arm.ktx2, of the demo's
  * resources, on the GPU: in ASTC if it samples it. */
 [[nodiscard]] owl::gl::Result<Material> materialOf(const QString& name);
+/** A model's own. */
+[[nodiscard]] owl::gl::Result<Material> materialOf(
+    const Model::Pictures& pictures);
 
 /** The one library's error as the other's: owl::pbr draws with owl::gl. */
 [[nodiscard]] owl::gl::Error glError(owl::pbr::Error error);

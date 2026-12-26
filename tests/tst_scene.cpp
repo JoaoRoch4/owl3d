@@ -159,7 +159,7 @@ class TestScene : public QObject {
     for (int shape = 1; shape < CubeView::shapes().size(); ++shape) {
       const QByteArray name = CubeView::shapes().at(shape).toLatin1();
       QTest::newRow(name + " of glass") << shape << 0;
-      QTest::newRow(name + " of brick") << shape << 8;
+      QTest::newRow(name + " of brick") << shape << lookOf("Old brick");
     }
   }
   void theMenuChangesTheShape() {
@@ -186,9 +186,9 @@ class TestScene : public QObject {
 
   void aModelHasNoOtherShape() {
     QVERIFY(item("shape")->isVisible());
-    choose(1);
+    choose(lookOf("Lantern"));
     QVERIFY(!item("shape")->isVisible());
-    choose(2);
+    choose(lookOf("Stone"));
     QVERIFY(item("shape")->isVisible());
     cube_->setShape(-1);
     cube_->setShape(static_cast<int>(CubeView::shapes().size()));
@@ -245,7 +245,7 @@ class TestScene : public QObject {
   void theQualityIsChosen() {
     QFETCH(const QByteArray, combo);
     QFETCH(const int, which);
-    choose(1);
+    choose(lookOf("Air compressor"));
     still();
     const QImage before = picture({});
     openGraphics();
@@ -285,8 +285,8 @@ class TestScene : public QObject {
   void theParticlesCanGo_data() {
     QTest::addColumn<int>("look");
     QTest::newRow("glass") << 0;
-    QTest::newRow("compressor") << 1;
-    QTest::newRow("brick") << 8;
+    QTest::newRow("compressor") << lookOf("Air compressor");
+    QTest::newRow("brick") << lookOf("Old brick");
   }
   void theParticlesCanGo() {
     QFETCH(const int, look);
@@ -452,6 +452,12 @@ class TestScene : public QObject {
     QTRY_VERIFY(menu->property("opened").toBool());
     tap(name.constData());
     QTRY_VERIFY(!menu->property("visible").toBool());
+    QTRY_VERIFY(cube_->settled());
+  }
+
+  /** Where a name is in the menu of what to look at. */
+  static int lookOf(const char* name) {
+    return static_cast<int>(CubeView::looks().indexOf(QLatin1StringView(name)));
   }
 
   void tap(const char* name) {

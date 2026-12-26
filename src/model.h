@@ -18,10 +18,18 @@ namespace owl3d {
 /**
  * A model of the user's (2026-12-26: "Adicione esse modelo no owl3d"), ready
  * to be drawn: one mesh in the middle of the world, y up, its size already
- * the world's (the cube is 2 wide). tools/assets makes the file from a glTF;
- * its pictures are apart, as the stone's.
+ * the world's (the cube is 2 wide). One file has all of it, the pictures too
+ * (the user, 2026-12-26: "Tem como compilar um modelo completo para só 1
+ * arquivo?"); tools/assets makes it from a glTF.
  */
 struct Model {
+  /** Its material's pictures, each a whole KTX2 file: materialOf(). */
+  struct Pictures {
+    std::vector<std::byte> color;
+    std::vector<std::byte> normal;
+    std::vector<std::byte> arm;
+  };
+
   std::vector<owl::pbr::Vertex> vertices; /**< In reach's units. */
   /** Three a triangle, counterclockwise from outside; the see-through ones
    * last. */
@@ -29,6 +37,7 @@ struct Model {
   std::uint32_t opaque = 0; /**< How many of the indices aren't see-through. */
   float reach = 1;          /**< Half its longest side. */
   Solid skin;
+  Pictures pictures; /**< None of a shape's: a material dresses it. */
 };
 
 /** A file of writeModel()'s; nothing if it is broken or of another version. */

@@ -73,17 +73,19 @@ owl::gl::Result<ModelPainter> ModelPainter::create(const Model& model,
   if (!mesh) return std::unexpected(glError(mesh.error()));
   std::optional<Material> material;
   std::optional<Pipeline> glass;
-  if (const auto* name = std::get_if<QString>(&skin)) {
-    auto made = materialOf(*name);
-    if (!made) return std::unexpected(made.error());
-    material.emplace(std::move(*made));
-  } else {
+  if (const auto* shape = std::get_if<Shape>(&skin)) {
     auto made = pipelineOf(
         "shape_glass.vert.gles", "cube_glass.frag.gles",
         {.cull = owl::gl::Cull::back, .depth_test = true, .depth_write = true},
-        "glass shape", std::get<Shape>(skin));
+        "glass shape", *shape);
     if (!made) return std::unexpected(made.error());
     glass.emplace(std::move(*made));
+  } else {
+    const auto* name = std::get_if<QString>(&skin);
+    auto made =
+        name != nullptr ? materialOf(*name) : materialOf(model.pictures);
+    if (!made) return std::unexpected(made.error());
+    material.emplace(std::move(*made));
   }
   return ModelPainter(std::move(*renderer), std::move(*mesh),
                       std::move(material), std::move(glass),

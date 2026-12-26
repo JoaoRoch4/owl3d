@@ -28,7 +28,7 @@ Column {
     }
 
     Line {
-        text: qsTr("Owl 3D: a cube and a model drawn with OpenGL ES, in Qt Quick.") + "<br>"
+        text: qsTr("Owl 3D: shapes and models drawn with OpenGL ES, in Qt Quick.") + "<br>"
               + LinkText.inLink("https://github.com/JoaoRoch4/owl3d", "github.com/JoaoRoch4/owl3d")
     }
 
@@ -40,11 +40,36 @@ Column {
               .arg(LinkText.inLink("https://gregzaal.com/", "Greg Zaal"))
     }
 
-    Heading { text: qsTr("The model") }
+    Heading { text: qsTr("The models") }
     Line {
         text: qsTr("%1, by %2.")
               .arg(root.ofPolyHaven("old_military_compressor", "Old Military Compressor"))
               .arg("Brian Speight")
+    }
+    Line {
+        text: qsTr("%1, by %2.")
+              .arg(root.ofPolyHaven("treasure_chest", "Treasure Chest"))
+              .arg("Rico Cilliers")
+    }
+    Line {
+        text: qsTr("%1, by %2.")
+              .arg(root.ofPolyHaven("Lantern_01", "Lantern 01"))
+              .arg("Rajil Jose Macatangay")
+    }
+    Line {
+        text: qsTr("%1, by %2.")
+              .arg(root.ofPolyHaven("Ukulele_01", "Ukulele 01"))
+              .arg("Joseph Burgan")
+    }
+    Line {
+        text: qsTr("%1, by %2 and %3.")
+              .arg(root.ofPolyHaven("vintage_video_camera", "Vintage Video Camera"))
+              .arg("James Ray Cock").arg("Jenelle van Heerden")
+    }
+    Line {
+        text: qsTr("%1, by %2.")
+              .arg(root.ofPolyHaven("Barrel_01", "Barrel 01"))
+              .arg("Jorge Camacho")
     }
 
     Heading { text: qsTr("The materials") }
@@ -69,7 +94,7 @@ Column {
               .arg("Rob Tuytel")
     }
     Line {
-        text: qsTr("The light, the model and the materials come from %1, in the public domain (CC0).")
+        text: qsTr("The light, the models and the materials come from %1, in the public domain (CC0).")
               .arg(LinkText.inLink("https://polyhaven.com/license", "Poly Haven"))
     }
 
