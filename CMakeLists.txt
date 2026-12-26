@@ -23,6 +23,7 @@ find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Svg
     ShaderTools LinguistTools)
 qt_standard_project_setup(REQUIRES 6.12)
 
+option(OWL3D_TOOLS "owl3d-assets, which makes the model, the textures and the shaders (tools/assets)" OFF)
 include(cmake/owl.cmake)
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/qml")
 
@@ -35,24 +36,29 @@ qt_add_qml_module(owl3d_scene
     QML_FILES qml/Main.qml qml/Scene.qml qml/SettingsWindow.qml
         qml/CreditsPage.qml
     RESOURCES qml/icons/sun.svg qml/icons/moon.svg qml/icons/cube.svg
-        qml/icons/diamond.svg qml/icons/settings.svg
+        qml/icons/settings.svg
     SOURCES src/cubeview.cpp src/cubeview.h src/cubeworld.cpp src/cubeworld.h
-        src/environment.cpp src/environment.h src/pictures.cpp src/pictures.h
+        src/environment.cpp src/environment.h src/solid.cpp src/solid.h
+        src/model.cpp src/model.h src/drawparts.cpp src/drawparts.h
+        src/modelpainter.cpp src/modelpainter.h
         src/apptabs.cpp src/apptabs.h src/appinfo.cpp src/appinfo.h
         src/keptlooks.cpp src/keptlooks.h
     DEPENDENCIES TARGET owl-qt-controls TARGET owl-qt-style)
 target_include_directories(owl3d_scene PUBLIC src)
 target_link_libraries(owl3d_scene
-    PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick owl::gl owl::owl
+    PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick owl::gl owl::pbr-gl owl::owl
         owl::qt-controls owl::qt-style)
 target_compile_options(owl3d_scene PRIVATE -Wall -Wextra)
 
-file(GLOB shaders CONFIGURE_DEPENDS shaders/*)
+file(GLOB shaders CONFIGURE_DEPENDS shaders/*.gles shaders/*.glsl)
 qt_add_resources(owl3d_scene "shaders" PREFIX "/shaders" BASE shaders
     FILES ${shaders})
+# What tools/assets makes: the materials' textures, and the model with its own.
+file(GLOB textures CONFIGURE_DEPENDS textures/*.ktx2)
 qt_add_resources(owl3d_scene "demo" PREFIX "/demo" BASE textures
-    FILES textures/rock_color.jpg textures/rock_normal.jpg textures/rock_arm.jpg
-        textures/simons_town_rocks.hdr textures/golden_bay.hdr)
+    FILES ${textures} textures/simons_town_rocks.hdr textures/golden_bay.hdr)
+file(GLOB models CONFIGURE_DEPENDS models/*.mesh models/*.ktx2)
+qt_add_resources(owl3d_scene "models" PREFIX "/demo" BASE models FILES ${models})
 
 # owl3d_program(<target>): what a program with the scene links.
 function(owl3d_program target)
@@ -100,5 +106,8 @@ else()
     include(CTest)
     if(BUILD_TESTING)
         add_subdirectory(tests)
+    endif()
+    if(OWL3D_TOOLS)
+        add_subdirectory(tools/assets)
     endif()
 endif()

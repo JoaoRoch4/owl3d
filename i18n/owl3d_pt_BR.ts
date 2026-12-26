@@ -4,10 +4,6 @@
 <context>
     <name>CreditsPage</name>
     <message>
-        <source>Owl 3D: a cube drawn with OpenGL ES, in Qt Quick.</source>
-        <translation>Owl 3D: um cubo desenhado com OpenGL ES, no Qt Quick.</translation>
-    </message>
-    <message>
         <source>The light</source>
         <translation>A luz</translation>
     </message>
@@ -16,16 +12,32 @@
         <translation>Os HDRIs %1 e %2, de %3.</translation>
     </message>
     <message>
-        <source>The stone</source>
-        <translation>A pedra</translation>
+        <source>Owl 3D: a cube and a model drawn with OpenGL ES, in Qt Quick.</source>
+        <translation>Owl 3D: um cubo e um modelo desenhados com OpenGL ES, no Qt Quick.</translation>
     </message>
     <message>
-        <source>%1, by Amal Kumar.</source>
-        <translation>%1, de Amal Kumar.</translation>
+        <source>The model</source>
+        <translation>O modelo</translation>
     </message>
     <message>
-        <source>The light and the stone come from %1, in the public domain (CC0).</source>
-        <translation>A luz e a pedra vêm da %1, em domínio público (CC0).</translation>
+        <source>%1, by %2.</source>
+        <translation>%1, de %2.</translation>
+    </message>
+    <message>
+        <source>The materials</source>
+        <translation>Os materiais</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3 and %4, by %5.</source>
+        <translation>%1, %2, %3 e %4, de %5.</translation>
+    </message>
+    <message>
+        <source>%1, %2 and %3, by %4.</source>
+        <translation>%1, %2 e %3, de %4.</translation>
+    </message>
+    <message>
+        <source>The light, the model and the materials come from %1, in the public domain (CC0).</source>
+        <translation>A luz, o modelo e os materiais vêm da %1, em domínio público (CC0).</translation>
     </message>
     <message>
         <source>The icons</source>
@@ -40,8 +52,8 @@
         <translation>O app</translation>
     </message>
     <message>
-        <source>%1, LGPL 3; the windows and the controls, %2; OpenGL ES through %3.</source>
-        <translation>%1, LGPL 3; as janelas e os controles, %2; o OpenGL ES, pela %3.</translation>
+        <source>%1, LGPL 3; the windows and the controls, %2; OpenGL ES through %3; the textures&apos; files, %4, Apache 2.0.</source>
+        <translation>%1, LGPL 3; as janelas e os controles, %2; o OpenGL ES, pela %3; os arquivos das texturas, pela %4, Apache 2.0.</translation>
     </message>
     <message>
         <source>OpenGL ES is a trademark of Khronos and Android is one of Google. Neither has a part in this app.</source>
@@ -55,12 +67,8 @@
 <context>
     <name>Scene</name>
     <message>
-        <source>A glass cube under falling confetti</source>
-        <translation>Um cubo de vidro sob confete caindo</translation>
-    </message>
-    <message>
-        <source>A stone cube under falling confetti</source>
-        <translation>Um cubo de pedra sob confete caindo</translation>
+        <source>%1, under falling confetti</source>
+        <translation>%1, sob confete caindo</translation>
     </message>
     <message>
         <source>This needs OpenGL ES 3.1</source>
@@ -79,12 +87,8 @@
         <translation>Noite</translation>
     </message>
     <message>
-        <source>Stone</source>
-        <translation>Pedra</translation>
-    </message>
-    <message>
-        <source>Glass</source>
-        <translation>Vidro</translation>
+        <source>What to look at</source>
+        <translation>O que olhar</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -134,6 +138,49 @@
     <message>
         <source>Credits</source>
         <translation>Créditos</translation>
+    </message>
+</context>
+<context>
+    <name>owl3d::CubeView</name>
+    <message>
+        <source>Glass</source>
+        <translation>Vidro</translation>
+    </message>
+    <message>
+        <source>Air compressor</source>
+        <translation>Compressor de ar</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>Pedra</translation>
+    </message>
+    <message>
+        <source>Terracotta</source>
+        <translation>Terracota</translation>
+    </message>
+    <message>
+        <source>Floor tiles</source>
+        <translation>Piso de cerâmica</translation>
+    </message>
+    <message>
+        <source>Checkered tiles</source>
+        <translation>Piso xadrez</translation>
+    </message>
+    <message>
+        <source>Herringbone</source>
+        <translation>Espinha de peixe</translation>
+    </message>
+    <message>
+        <source>Pavement</source>
+        <translation>Calçada</translation>
+    </message>
+    <message>
+        <source>Old brick</source>
+        <translation>Tijolo velho</translation>
+    </message>
+    <message>
+        <source>Whitewashed brick</source>
+        <translation>Tijolo caiado</translation>
     </message>
 </context>
 </TS>

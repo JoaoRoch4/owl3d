@@ -1,0 +1,40 @@
+// vkg 1
+// Made by owl3d-assets from skins.slang: change that one.
+// vkg stage fragment
+// vkg binding layer_map texture 6 -
+#version 310 es
+precision highp float;
+precision highp int;
+
+struct _Array_std140_vector_float_4_9
+{
+    vec4 data[9];
+};
+
+struct Piece_std140
+{
+    vec4 at;
+    vec4 turn;
+    vec4 color;
+};
+
+struct _Array_std140_Piece240
+{
+    Piece_std140 data[240];
+};
+
+layout(binding = 6) uniform highp sampler2D layer_map;
+
+#ifdef GL_ARB_shader_draw_parameters
+#define SPIRV_Cross_BaseInstance gl_BaseInstanceARB
+#else
+uniform int SPIRV_Cross_BaseInstance;
+#endif
+layout(location = 0) in vec2 at;
+layout(location = 0) out vec4 entryPointParam_layerFragment;
+
+void main()
+{
+    entryPointParam_layerFragment = textureLod(layer_map, vec2(0.5) + (at * 0.5), 0.0);
+}
+

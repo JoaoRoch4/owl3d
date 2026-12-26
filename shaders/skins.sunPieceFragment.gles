@@ -1,0 +1,62 @@
+// vkg 1
+// Made by owl3d-assets from skins.slang: change that one.
+// vkg stage fragment
+#version 310 es
+precision highp float;
+precision highp int;
+
+struct _Array_std140_vector_float_4_9
+{
+    vec4 data[9];
+};
+
+struct Piece_std140
+{
+    vec4 at;
+    vec4 turn;
+    vec4 color;
+};
+
+struct _Array_std140_Piece240
+{
+    Piece_std140 data[240];
+};
+
+#ifdef GL_ARB_shader_draw_parameters
+#define SPIRV_Cross_BaseInstance gl_BaseInstanceARB
+#else
+uniform int SPIRV_Cross_BaseInstance;
+#endif
+layout(location = 1) flat in float from_dot;
+layout(location = 0) in vec3 from_spot;
+layout(location = 0) out vec4 entryPointParam_sunPieceFragment;
+
+void main()
+{
+    bool past;
+    if (from_dot > 0.5)
+    {
+        past = dot(from_spot.xy, from_spot.xy) > 1.0;
+    }
+    else
+    {
+        past = false;
+    }
+    float _879;
+    if (past)
+    {
+        _879 = 1.0;
+    }
+    else
+    {
+        _879 = from_spot.z;
+    }
+    vec3 _1366 = fract(vec3(1.0, 255.0, 65025.0) * (clamp(from_spot.z, 0.0, 1.0) * 0.999989986419677734375));
+    vec2 _1371 = _1366.xy - (_1366.yz * vec2(0.0039215688593685626983642578125));
+    vec3 _1661 = _1366;
+    _1661.x = _1371.x;
+    _1661.y = _1371.y;
+    entryPointParam_sunPieceFragment = vec4(_1661, 1.0);
+    gl_FragDepth = _879;
+}
+

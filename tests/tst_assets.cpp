@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTemporaryDir>
+#include <QTest>
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <utility>
+#include <vector>
+
+#include "bake.h"
+#include "gltf.h"
+#include "solid.h"
+
+namespace {
+
+/** The six faces of a box 2 wide around the middle, seen from outside. */
+std::vector<Tree::Triangle> box() {
+  std::vector<Tree::Triangle> faces;
+  for (int axis = 0; axis < 3; ++axis) {
+    for (const float side : {-1.0F, 1.0F}) {
+      QVector3D out;
+      QVector3D u;
+      out[axis] = side;
+      u[(axis + 1) % 3] = 1;
+      const QVector3D v = QVector3D::crossProduct(out, u);
+      faces.push_back({out - u - v, out + u - v, out - u + v});
+      faces.push_back({out - u + v, out + u - v, out + u + v});
+    }
+  }
+  return faces;
+}
+
+template <typename T>
+QByteArray bytes(const std::vector<T>& values) {
+  const auto raw = std::as_bytes(std::span(values));
+  QByteArray copy(static_cast<qsizetype>(raw.size()), Qt::Uninitialized);
+  std::ranges::transform(raw, copy.begin(), &std::to_integer<char>);
+  return copy;
+}
+
+void write(const QString& path, const QByteArray& what) {
+  QFile file(path);
+  QVERIFY(file.open(QIODevice::WriteOnly));
+  QCOMPARE(file.write(what), what.size());
+}
+
+/** A glTF of one triangle, as Blender lays it out. */
+class OneTriangle {
+ public:
+  QString path() const { return folder_.filePath("one.gltf"); }
+
+  /** indices: which corners. tangents: whether it has them. */
+  void save(const std::vector<std::uint16_t>& indices, bool tangents = true) {
+    const std::vector<std::pair<QString, std::vector<float>>> attributes{
+        {"POSITION", {0, 0, 0, 1, 0, 0, 0, 1, 0}},
+        {"NORMAL", {0, 0, 1, 0, 0, 1, 0, 0, 1}},
+        {"TANGENT", {1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1}},
+        {"TEXCOORD_0", {0, 1, 1, 1, 0, 0}}};
+    QJsonArray accessors;
+    QJsonArray views;
+    QByteArray data;
+    const auto add = [&](const QByteArray& numbers, int type,
+                         const QString& kind, int count) {
+      views.append(QJsonObject{{"byteOffset", data.size()}});
+      accessors.append(QJsonObject{{"bufferView", views.size() - 1},
+                                   {"componentType", type},
+                                   {"type", kind},
+                                   {"count", count}});
+      data += numbers;
+      return static_cast<int>(accessors.size()) - 1;
+    };
+    QJsonObject places;
+    for (const auto& [name, numbers] : attributes) {
+      if (name == "TANGENT" && !tangents) continue;
+      const auto wide = static_cast<int>(numbers.size() / 3);
+      places[name] = add(bytes(numbers), 5126, QString("VEC%1").arg(wide), 3);
+    }
+    const int which =
+        add(bytes(indices), 5123, "SCALAR", static_cast<int>(indices.size()));
+    const auto texture = [](int index) {
+      return QJsonObject{{"index", index}};
+    };
+    const QJsonObject root{
+        {"buffers", QJsonArray{QJsonObject{{"uri", "one.bin"}}}},
+        {"bufferViews", views},
+        {"accessors", accessors},
+        {"images", QJsonArray{QJsonObject{{"uri", "skin.png"}}}},
+        {"textures", QJsonArray{QJsonObject{{"source", 0}}}},
+        {"materials", QJsonArray{QJsonObject{
+                          {"name", "skin"},
+                          {"normalTexture", texture(0)},
+                          {"pbrMetallicRoughness",
+                           QJsonObject{{"baseColorTexture", texture(0)},
+                                       {"metallicRoughnessTexture", texture(0)},
+                                       {"metallicFactor", 0.5}}}}}},
+        {"meshes",
+         QJsonArray{QJsonObject{
+             {"primitives", QJsonArray{QJsonObject{{"attributes", places},
+                                                   {"indices", which},
+                                                   {"material", 0}}}}}}}};
+    write(folder_.filePath("one.bin"), data);
+    write(folder_.filePath("skin.png"), "a picture");
+    write(path(), QJsonDocument(root).toJson());
+  }
+
+ private:
+  QTemporaryDir folder_;
+};
+
+}  // namespace
+
+// tools/assets: the glTF it reads, and what it bakes out of a mesh.
+class TestAssets : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void aGltfIsRead() {
+    OneTriangle file;
+    file.save({0, 1, 2});
+    const auto mesh = readMesh(file.path());
+    QVERIFY2(mesh.has_value(), mesh ? "" : qPrintable(mesh.error()));
+    QCOMPARE(mesh->corners.size(), std::size_t{3});
+    QCOMPARE(mesh->opaque, (std::vector<std::uint32_t>{0, 1, 2}));
+    QVERIFY(mesh->see_through.empty());
+    QCOMPARE(mesh->corners[1].at, QVector3D(1, 0, 0));
+    QCOMPARE(mesh->corners[1].tangent, QVector3D(1, 0, 0));
+    QCOMPARE(mesh->corners[2].uv, QVector2D(0, 0));
+    QCOMPARE(mesh->material.color, QByteArray("a picture"));
+    QCOMPARE(mesh->material.metal, 0.5F);
+    QCOMPARE(mesh->material.rough, 1.0F);
+  }
+
+  void aGltfThatWontDoSaysWhy() {
+    OneTriangle file;
+    file.save({0, 1, 2}, false);
+    const auto flat = readMesh(file.path());
+    QVERIFY(!flat && flat.error().contains("no tangents"));
+    file.save({0, 1, 3});
+    const auto beyond = readMesh(file.path());
+    QVERIFY(!beyond && beyond.error().contains("a corner it doesn't have"));
+    file.save({0, 1});
+    QVERIFY(!readMesh(file.path()));
+    write(file.path(), "{ \"meshes\": [");
+    const auto broken = readMesh(file.path());
+    QVERIFY(!broken && broken.error().contains("JSON"));
+    QVERIFY(!readMesh("/nowhere/one.gltf"));
+  }
+
+  void theTreeFindsTheNearestAndTheFirst() {
+    const Tree tree(box());
+    QVERIFY(std::abs(tree.distance({0, 3, 0}) - 2) < 1e-5F);
+    QVERIFY(std::abs(tree.distance({0.25F, 0, 0}) - 0.75F) < 1e-5F);
+    QVERIFY(std::abs(tree.distance({2, 2, 0}) - std::sqrt(2.0F)) < 1e-5F);
+    const auto from_outside = tree.first({0.1F, 0.2F, 4}, {0, 0, -1}, 9);
+    QVERIFY(from_outside && !from_outside->back);
+    QVERIFY(std::abs(from_outside->far - 3) < 1e-5F);
+    const auto from_inside = tree.first({0.1F, 0.2F, 0}, {0, 0, -1}, 9);
+    QVERIFY(from_inside && from_inside->back);
+    QVERIFY(!tree.first({0.1F, 0.2F, 4}, {0, 0, -1}, 2));
+    QVERIFY(!tree.first({0.1F, 0.2F, 4}, {0, 0, 1}, 9));
+  }
+
+  void theDistancesAreNegativeInside() {
+    const owl3d::Solid solid(
+        distancesOf(Tree(box()), {1, 1, 1}, 0.1F, 0.3F, 0.5F));
+    QVERIFY(std::abs(solid.outside({0, 1.2F, 0}) - 0.2F) < 0.02F);
+    QVERIFY(std::abs(solid.outside({0, 0.8F, 0}) + 0.2F) < 0.02F);
+    // None is over the furthest.
+    QVERIFY(std::abs(solid.outside({0, 0, 0}) + 0.5F) < 0.02F);
+  }
+
+  void aCrackSeesLessOfThePlace() {
+    constexpr int kSide = 64;
+    Relief relief{.heights = std::vector<float>(kSide * kSide, 1.0F),
+                  .side = kSide,
+                  .deep = 0.05F};
+    QCOMPARE(std::ranges::min(occlusionOf(relief)), 1.0F);
+    for (int x = 0; x < kSide; ++x) {
+      for (const int y : {31, 32}) {
+        relief.heights[static_cast<std::size_t>((y * kSide) + x)] = 0;
+      }
+    }
+    const std::vector<float> open = occlusionOf(relief);
+    QVERIFY(open[(32 * kSide) + 5] < 0.7F);
+    QCOMPARE(open[(8 * kSide) + 5], 1.0F);
+  }
+};
+
+QTEST_GUILESS_MAIN(TestAssets)
+#include "tst_assets.moc"

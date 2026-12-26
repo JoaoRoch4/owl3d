@@ -9,6 +9,9 @@
 #include <cstdint>
 #include <numbers>
 #include <numeric>
+#include <utility>
+
+#include "solid.h"
 
 namespace owl3d {
 
@@ -86,6 +89,18 @@ CubeWorld::CubeWorld(quint32 seed) : random_(seed), spin_(kIdleSpin) {
       piece.at.setY(piece.at.y() + top);
     }
   }
+}
+
+void CubeWorld::setSolid(std::shared_ptr<const Solid> solid) {
+  solid_ = std::move(solid);
+}
+
+float CubeWorld::away(QVector3D at) const {
+  return solid_ ? solid_->outside(at) : outside(at);
+}
+
+QVector3D CubeWorld::wayOut(QVector3D at) const {
+  return solid_ ? solid_->outward(at) : outward(at);
 }
 
 void CubeWorld::setView(QSizeF size) {
@@ -208,12 +223,12 @@ void CubeWorld::fall(Piece& piece, float seconds) const {
 
 void CubeWorld::touch(Piece& piece, float seconds) const {
   const QVector3D within = turned_.inverted().rotatedVector(piece.at);
-  const float gap = outside(within) - piece.lift;
+  const float gap = away(within) - piece.lift;
   // Lying, it holds on over the little hops of a turning face.
   piece.lying = gap < (piece.lying ? 0.02F : 0.0F);
   if (!piece.lying) return;
 
-  const QVector3D out = turned_.rotatedVector(outward(within));
+  const QVector3D out = turned_.rotatedVector(wayOut(within));
   if (gap < 0) piece.at -= out * gap;
   const QVector3D skin = QVector3D::crossProduct(spin_, piece.at);
   QVector3D past = piece.going - skin;
@@ -252,13 +267,17 @@ CubeWorld::Order CubeWorld::order() const {
   std::array<float, kPieces> away{};
   for (std::size_t i = 0; i < kPieces; ++i) {
     const QVector3D at = pieces_[i].at;
+    away[i] = (eye - at).lengthSquared();
+    if (solid_) {
+      before[i] = true;
+      continue;
+    }
     const QVector3D within = cube_from_world.rotatedVector(at);
     const QVector3D out = outward(within);
     const QVector3D skin =
         turned_.rotatedVector(within - out * outside(within));
     before[i] =
         QVector3D::dotProduct(eye - skin, turned_.rotatedVector(out)) > 0;
-    away[i] = (eye - at).lengthSquared();
   }
   std::ranges::sort(order.pieces, [&](std::uint16_t a, std::uint16_t b) {
     return before[a] != before[b] ? before[b] : away[a] > away[b];

@@ -22,27 +22,54 @@ Column {
     component Heading: SectionLabel {
         topPadding: 12
     }
+    // One of Poly Haven's: its page there is its id.
+    function ofPolyHaven(id: string, name: string): string {
+        return LinkText.inLink("https://polyhaven.com/a/" + id, name)
+    }
 
     Line {
-        text: qsTr("Owl 3D: a cube drawn with OpenGL ES, in Qt Quick.") + "<br>"
+        text: qsTr("Owl 3D: a cube and a model drawn with OpenGL ES, in Qt Quick.") + "<br>"
               + LinkText.inLink("https://github.com/JoaoRoch4/owl3d", "github.com/JoaoRoch4/owl3d")
     }
 
     Heading { text: qsTr("The light") }
     Line {
         text: qsTr("The HDRIs %1 and %2, by %3.")
-              .arg(LinkText.inLink("https://polyhaven.com/a/simons_town_rocks", "Simons Town Rocks"))
-              .arg(LinkText.inLink("https://polyhaven.com/a/golden_bay", "Golden Bay"))
+              .arg(root.ofPolyHaven("simons_town_rocks", "Simons Town Rocks"))
+              .arg(root.ofPolyHaven("golden_bay", "Golden Bay"))
               .arg(LinkText.inLink("https://gregzaal.com/", "Greg Zaal"))
     }
 
-    Heading { text: qsTr("The stone") }
+    Heading { text: qsTr("The model") }
     Line {
-        text: qsTr("%1, by Amal Kumar.")
-              .arg(LinkText.inLink("https://polyhaven.com/a/dark_rock_02", "Dark Rock 02"))
+        text: qsTr("%1, by %2.")
+              .arg(root.ofPolyHaven("old_military_compressor", "Old Military Compressor"))
+              .arg("Brian Speight")
+    }
+
+    Heading { text: qsTr("The materials") }
+    Line {
+        text: qsTr("%1, %2, %3 and %4, by %5.")
+              .arg(root.ofPolyHaven("dark_rock_02", "Dark Rock 02"))
+              .arg(root.ofPolyHaven("patterned_terracotta_tiling", "Patterned Terracotta Tiling"))
+              .arg(root.ofPolyHaven("broken_brick_wall", "Broken Brick Wall"))
+              .arg(root.ofPolyHaven("checkered_pavement_tiles", "Checkered Pavement Tiles"))
+              .arg("Amal Kumar")
     }
     Line {
-        text: qsTr("The light and the stone come from %1, in the public domain (CC0).")
+        text: qsTr("%1, %2 and %3, by %4.")
+              .arg(root.ofPolyHaven("herringbone_concrete_tile_03", "Herringbone Concrete Tile 03"))
+              .arg(root.ofPolyHaven("brick_pavement_04", "Brick Pavement 04"))
+              .arg(root.ofPolyHaven("whitewashed_brick", "Whitewashed Brick"))
+              .arg("Charlotte Baglioni")
+    }
+    Line {
+        text: qsTr("%1, by %2.")
+              .arg(root.ofPolyHaven("floor_tiles_08", "Floor Tiles 08"))
+              .arg("Rob Tuytel")
+    }
+    Line {
+        text: qsTr("The light, the model and the materials come from %1, in the public domain (CC0).")
               .arg(LinkText.inLink("https://polyhaven.com/license", "Poly Haven"))
     }
 
@@ -55,10 +82,11 @@ Column {
 
     Heading { text: qsTr("The app") }
     Line {
-        text: qsTr("%1, LGPL 3; the windows and the controls, %2; OpenGL ES through %3.")
+        text: qsTr("%1, LGPL 3; the windows and the controls, %2; OpenGL ES through %3; the textures' files, %4, Apache 2.0.")
               .arg(LinkText.inLink("https://www.qt.io", "Qt 6"))
               .arg(LinkText.inLink("https://github.com/JoaoRoch4/owl-stl", "owl-stl"))
               .arg(LinkText.inLink("https://github.com/JoaoRoch4/Upper-Level-Vulkan", "vkl"))
+              .arg(LinkText.inLink("https://github.com/KhronosGroup/KTX-Software", "libktx"))
     }
     Line {
         text: qsTr("OpenGL ES is a trademark of Khronos and Android is one of Google. Neither has a part in this app.")

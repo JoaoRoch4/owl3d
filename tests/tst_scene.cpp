@@ -116,7 +116,7 @@ class TestScene : public QObject {
     QVERIFY(cube_->world().distance() < before);
   }
 
-  void theButtonsChangeThePlaceAndTheMaterial() {
+  void theButtonChangesThePlace() {
     const QImage before = picture({});
     const bool night = cube_->night();
     tap("cubePlace");
@@ -124,11 +124,31 @@ class TestScene : public QObject {
     QTRY_VERIFY_WITH_TIMEOUT(cube_->ready(), 60000);
     QTRY_VERIFY_WITH_TIMEOUT(difference(before, picture("other-place")) > 0.5,
                              10000);
-    const bool glass = cube_->glass();
-    tap("cubeMaterial");
-    QCOMPARE(cube_->glass(), !glass);
+  }
+
+  // Every one of them, out of the menu: its pictures are there, and it isn't
+  // drawn as the one before.
+  void theMenuChangesWhatIsLookedAt_data() {
+    QTest::addColumn<int>("look");
+    for (int look = 1; look < CubeView::looks().size(); ++look) {
+      QTest::addRow("%s", qPrintable(CubeView::looks().at(look))) << look;
+    }
+  }
+  void theMenuChangesWhatIsLookedAt() {
+    QFETCH(const int, look);
+    QCOMPARE(cube_->look(), 0);
+    const QImage before = picture({});
+    choose(look);
+    QCOMPARE(cube_->look(), look);
     QTest::qWait(300);
-    picture("stone");
+    QVERIFY(difference(before, picture(QString("look-%1").arg(look))) > 0.05);
+    QVERIFY(cube_->drawn());
+  }
+
+  void aLookThatIsNotThereChangesNothing() {
+    cube_->setLook(-1);
+    cube_->setLook(static_cast<int>(CubeView::looks().size()));
+    QCOMPARE(cube_->look(), 0);
   }
 
   // The settings are Owl.Controls' window: its tabs, its glass and its theme.
@@ -210,6 +230,16 @@ class TestScene : public QObject {
         find(window_->contentItem(), QLatin1StringView(name));
     if (found == nullptr) qFatal("no %s", name);
     return found;
+  }
+
+  /** The look, tapped in its menu as a person does. */
+  void choose(int look) {
+    tap("cubeLook");
+    const QByteArray name = "look-" + QByteArray::number(look);
+    auto* const menu = window_->findChild<QObject*>("lookMenu");
+    QTRY_VERIFY(menu->property("opened").toBool());
+    tap(name.constData());
+    QTRY_VERIFY(!menu->property("visible").toBool());
   }
 
   void tap(const char* name) {

@@ -1,10 +1,10 @@
 # Owl 3D
 
-Um cubo de vidro ou de pedra sob uma chuva de confete, na luz de um lugar de verdade, desenhado com OpenGL ES dentro do Qt Quick. É a demo escondida do [OwlView](https://github.com/JoaoRoch4/OwlView) num app só dela, `com.rocha.owl3d`, para Android 9 ou mais novo (arm64).
+Um cubo de vidro, de pedra ou de tijolo, ou um compressor de ar antigo, sob uma chuva de confete, na luz de um lugar de verdade, desenhado com OpenGL ES dentro do Qt Quick. É a demo escondida do [OwlView](https://github.com/JoaoRoch4/OwlView) num app só dela, `com.rocha.owl3d`, para Android 9 ou mais novo (arm64).
 
 - **Um dedo** gira o cubo, e soltar no meio do gesto o deixa rodando.
 - **Dois dedos** aproximam e afastam.
-- **Os botões** trocam o lugar (dia ou noite) e o material (vidro ou pedra).
+- **Os botões** trocam o lugar (dia ou noite) e o que se olha: o cubo, em vidro ou num de oito materiais, ou o compressor.
 - **Configurações:** o tema, as cores, o vidro, as informações do sistema e os créditos.
 
 ## Instalar
@@ -59,16 +59,20 @@ O `.github/qt-download.py` baixa o Qt sem conta: `.github/qt-download.py 6.12.1 
 | `src/cubeworld` | O movimento: o giro, a inércia, o confete. Sem OpenGL, testável sozinho. |
 | `src/environment` | Lê um `.hdr` e tira dele o sol, a luz ambiente e os reflexos borrados. |
 | `src/cubeview` | O item do Qt Quick: um `QSGRenderNode` que desenha tudo pelo `owl::gl`. |
-| `shaders/` | O GLSL ES 3.10. O vidro segue o raio de cada pixel por até 3 paredes do cubo. |
+| `src/modelpainter` | O modelo, com as sombras: as classes da `owl::pbr` (que desenham também em Vulkan e em OpenGL) e o confete no meio. |
+| `src/model`, `src/solid` | O arquivo do modelo, e a superfície onde o confete pousa. |
+| `src/doc/` | A referência das classes do modelo. |
+| `shaders/` | O GLSL ES 3.10. O vidro segue o raio de cada pixel por até 3 paredes do cubo; os materiais têm relevo de verdade, com sombra. Os `skins.*` saem de `shaders/slang/`. |
 | `qml/` | A tela, as configurações e os créditos, com as janelas e os controles do `Owl.Controls`. |
-| `textures/` | Os lugares e a pedra. |
+| `textures/`, `models/` | Os lugares, os oito materiais e o compressor. As texturas são KTX2 em ASTC 8×8. |
+| `tools/assets/` | Os programas que fazem as texturas, o modelo e os shaders (só no computador). |
 | `tests/` | Os testes, o da tela inclusive. |
 
 ## Créditos
 
-- HDRIs **Simons Town Rocks** e **Golden Bay**, de [Greg Zaal](https://gregzaal.com/), e a pedra **Dark Rock 02**, de Amal Kumar, do [Poly Haven](https://polyhaven.com) (CC0).
+- HDRIs **Simons Town Rocks** e **Golden Bay**, de [Greg Zaal](https://gregzaal.com/), o modelo **Old Military Compressor**, de Brian Speight, e os materiais de Amal Kumar, Charlotte Baglioni e Rob Tuytel (a lista: [`textures/README.md`](textures/README.md)), do [Poly Haven](https://polyhaven.com) (CC0).
 - Ícones [Phosphor Duotone](https://github.com/phosphor-icons/core) (MIT). Icons from [SVG Repo](https://www.svgrepo.com).
-- [Qt 6](https://www.qt.io) (LGPL 3).
+- [Qt 6](https://www.qt.io) (LGPL 3) e [libktx](https://github.com/KhronosGroup/KTX-Software) (Apache 2.0).
 - Feito com a ajuda de IA.
 
 O código é BSD-3-Clause (`LICENSE`).
