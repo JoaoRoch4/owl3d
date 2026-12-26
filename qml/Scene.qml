@@ -29,6 +29,8 @@ BackScope {
 
         property list<string> names
         property int current: 0
+        // What Android's bar covers at the bottom of the window.
+        property real covered: 0
 
         signal picked(int index)
 
@@ -41,6 +43,8 @@ BackScope {
 
             objectName: button.objectName + "-menu"
             y: button.height + 4
+            // Longer than the window, it scrolls: down to its last name.
+            bottomMargin: 8 + button.covered
             // No blur behind it: the cube would be drawn twice.
             background: GlassSurface {
                 implicitWidth: 220
@@ -91,6 +95,7 @@ BackScope {
             onActiveChanged: {
                 if (active) {
                     hint.opacity = 0
+                    notice.opacity = 0
                     cube.grab()
                 } else {
                     cube.letGo()
@@ -143,7 +148,7 @@ BackScope {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 32 + parent.SafeArea.margins.bottom
-        visible: cube.drawn && !settings.shown && opacity > 0
+        visible: cube.drawn && !settings.shown && opacity > 0 && !notice.visible
         text: qsTr("Drag to turn, pinch to come closer")
         // Over a bright place too.
         color: "white"
@@ -187,6 +192,7 @@ BackScope {
             Accessible.name: qsTr("What to look at")
             names: cube.looks
             current: cube.look
+            covered: root.SafeArea.margins.bottom
             onPicked: (index) => cube.look = index
         }
 
@@ -198,7 +204,55 @@ BackScope {
             Accessible.name: qsTr("Shape")
             names: cube.shapes
             current: cube.shape
+            covered: root.SafeArea.margins.bottom
             onPicked: (index) => cube.shape = index
+        }
+
+        // A model or a scene of the user's own.
+        CircleButton {
+            objectName: "openFile"
+            source: Qt.resolvedUrl("icons/open.svg")
+            tint: "white"
+            enabled: !cube.opening
+            Accessible.name: qsTr("Open a file")
+            onClicked: files.ask()
+        }
+    }
+
+    FilePicker {
+        id: files
+
+        onPicked: function(file: url) { cube.open(file) }
+    }
+
+    BusyIndicator {
+        objectName: "opening"
+        anchors.centerIn: parent
+        running: cube.opening
+    }
+
+    // What there is to say of the file: until the next touch.
+    Label {
+        id: notice
+
+        property string said: cube.notice
+
+        objectName: "notice"
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 32 + parent.SafeArea.margins.bottom
+        width: Math.min(implicitWidth, parent.width - 48)
+        padding: 12
+        visible: opacity > 0 && notice.text.length > 0 && !settings.shown
+        text: cube.notice
+        wrapMode: Text.Wrap
+        color: "white"
+        font: HintText.font
+        onSaidChanged: opacity = 1
+
+        background: GlassSurface {
+            draw: DrawMenu {}
+            still: true
         }
     }
 

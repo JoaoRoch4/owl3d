@@ -4,7 +4,8 @@ Um cubo, uma esfera, um anel e outras formas, de vidro, de pedra ou de tijolo, o
 
 - **Um dedo** gira o cubo, e soltar no meio do gesto o deixa rodando.
 - **Dois dedos** aproximam e afastam.
-- **Os botões** trocam o lugar (dia ou noite), o que se olha (o vidro, um de oito materiais ou um de seis modelos) e a forma que veste o vidro ou o material: cubo, esfera, cilindro, cápsula, anel, pirâmide ou octaedro.
+- **Os botões** trocam o lugar (dia ou noite), o que se olha (o vidro, um de dez materiais ou um de seis modelos) e a forma que veste o vidro ou o material: cubo, esfera, cilindro, cápsula, anel, pirâmide ou octaedro.
+- **A pasta** abre um arquivo seu: um `.owl3`, um `.blend` ou um `.zip` com um deles, como os do Poly Haven. O app diz o que não deu para mostrar. Num computador, também `owl3d <arquivo>`.
 - **Configurações:** o tema, as cores e o vidro; em Gráficos, as partículas, a resolução da sombra e da oclusão ambiente e o anti-aliasing; as informações do sistema e os créditos.
 
 ## Instalar
@@ -68,13 +69,13 @@ O `.github/qt-download.py` baixa o Qt sem conta: `.github/qt-download.py 6.12.1 
 | `src/doc/` | A referência das classes do modelo. |
 | `shaders/` | O GLSL ES 3.10. O vidro segue o raio de cada pixel por até 3 paredes da forma; os materiais têm relevo de verdade, com sombra. Os `skins.*` saem de `shaders/slang/`. |
 | `qml/` | A tela, as configurações e os créditos, com as janelas e os controles do `Owl.Controls`. |
-| `textures/`, `models/` | Os lugares, os oito materiais e os seis modelos. As texturas são KTX2 em ASTC 8×8. |
+| `textures/`, `models/` | Os lugares, os dez materiais e os seis modelos. As texturas são KTX2 em ASTC 8×8. |
 | `tools/shaders/` | O programa que faz os shaders do Slang (só no computador). As texturas e os modelos são feitos pelo `owl-assets` da owl-stl. |
 | `tests/` | Os testes, o da tela inclusive. |
 
 ## Créditos
 
-- HDRIs **Simons Town Rocks** e **Golden Bay**, de [Greg Zaal](https://gregzaal.com/), seis modelos ([quais, e de quem](models/README.md)) e oito materiais ([idem](textures/README.md)), do [Poly Haven](https://polyhaven.com) (CC0).
+- HDRIs **Simons Town Rocks** e **Golden Bay**, de [Greg Zaal](https://gregzaal.com/), seis modelos ([quais, e de quem](models/README.md)) e dez materiais ([idem](textures/README.md)), do [Poly Haven](https://polyhaven.com) (CC0).
 - Ícones [Phosphor Duotone](https://github.com/phosphor-icons/core) (MIT). Icons from [SVG Repo](https://www.svgrepo.com).
 - [Qt 6](https://www.qt.io) (LGPL 3) e [libktx](https://github.com/KhronosGroup/KTX-Software) (Apache 2.0).
 - Feito com a ajuda de IA.

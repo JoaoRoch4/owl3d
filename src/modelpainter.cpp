@@ -3,7 +3,15 @@
 #include "modelpainter.h"
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
 #include <expected>
+#include <functional>
+#include <optional>
+#include <span>
+#include <utility>
+#include <vector>
 
 #include "model.h"
 
@@ -52,44 +60,138 @@ owl::gl::Result<ModelPainter::Pipelines> ModelPainter::Pipelines::make() {
       "skins.sunPieceVertex.gles", "skins.sunPieceFragment.gles",
       {.depth_test = true, .depth_write = true}, "confetti's shadow");
   if (!sun_piece) return std::unexpected(sun_piece.error());
-  auto layer = pipelineOf("cube_ground.vert.gles", "skins.layerFragment.gles",
-                          {.blend = true}, "model's picture");
-  if (!layer) return std::unexpected(layer.error());
   return Pipelines{.piece = std::move(*piece),
-                   .sun_piece = std::move(*sun_piece),
-                   .layer = std::move(*layer)};
+                   .sun_piece = std::move(*sun_piece)};
 }
 
-owl::gl::Result<ModelPainter> ModelPainter::create(const Model& model,
-                                                   const Skin& skin) {
+owl::gl::Result<ModelPainter> ModelPainter::of(Drawn body) {
   auto pipelines = Pipelines::make();
   if (!pipelines) return std::unexpected(pipelines.error());
   owl::pbr::Device<kApi> device;
   auto renderer = Renderer::create(device);
   if (!renderer) return std::unexpected(glError(renderer.error()));
+  return ModelPainter(std::move(*renderer), std::move(body),
+                      std::move(*pipelines));
+}
+
+owl::gl::Result<ModelPainter> ModelPainter::create(const Model& model,
+                                                   const Skin& skin) {
+  owl::pbr::Device<kApi> device;
   auto mesh = Mesh::create(device, {.vertices = model.vertices,
                                     .indices = model.indices,
                                     .opaque = model.opaque});
   if (!mesh) return std::unexpected(glError(mesh.error()));
-  std::optional<Material> material;
-  std::optional<Pipeline> glass;
   if (const auto* shape = std::get_if<Shape>(&skin)) {
-    auto made = pipelineOf(
+    auto glass = pipelineOf(
         "shape_glass.vert.gles", "cube_glass.frag.gles",
         {.cull = owl::gl::Cull::back, .depth_test = true, .depth_write = true},
         "glass shape", *shape);
-    if (!made) return std::unexpected(made.error());
-    glass.emplace(std::move(*made));
-  } else {
-    const auto* name = std::get_if<QString>(&skin);
-    auto made =
-        name != nullptr ? materialOf(*name) : materialOf(model.pictures);
-    if (!made) return std::unexpected(made.error());
-    material.emplace(std::move(*made));
+    if (!glass) return std::unexpected(glass.error());
+    return of(Glass{.mesh = std::move(*mesh), .pipeline = std::move(*glass)});
   }
-  return ModelPainter(std::move(*renderer), std::move(*mesh),
-                      std::move(material), std::move(glass),
-                      std::move(*pipelines));
+  const auto* name = std::get_if<QString>(&skin);
+  auto material =
+      name != nullptr ? materialOf(*name) : materialOf(model.pictures);
+  if (!material) return std::unexpected(material.error());
+  return of(Alone{.mesh = std::move(*mesh), .material = std::move(*material)});
+}
+
+owl::gl::Result<ModelPainter> ModelPainter::create(const Exhibit& exhibit) {
+  const owl::model::Scene& scene = exhibit.scene;
+  owl::pbr::Device<kApi> device;
+  Crowd made;
+  for (const auto& shape : scene.shapes) {
+    auto mesh = Mesh::create(
+        device, {.vertices = shape.vertices,
+                 .indices = shape.indices,
+                 .opaque = static_cast<std::uint32_t>(shape.indices.size())});
+    if (!mesh) return std::unexpected(glError(mesh.error()));
+    made.meshes.push_back(std::move(*mesh));
+  }
+  // Each picture once, whoever wears it.
+  std::vector<Material::Shared> pictures(scene.textures.size());
+  const auto picture = [&](const std::optional<std::uint32_t>& which,
+                           std::array<std::uint8_t, 3> plain) {
+    if (which && pictures[*which]) {
+      return owl::pbr::Result<Material::Shared>(pictures[*which]);
+    }
+    owl::pbr::Picture data;
+    if (which) {
+      const auto& texture = scene.textures[*which];
+      data = {.bytes = texture.bytes,
+              .width = texture.width,
+              .height = texture.height};
+    }
+    auto read = Material::picture(device, data, plain);
+    if (read && which) pictures[*which] = *read;
+    return read;
+  };
+  // The last one is for what wears nothing.
+  std::vector<owl::model::Skin> skins = scene.skins;
+  skins.push_back({.name = {}, .tint = {0.8F, 0.8F, 0.8F}});
+  for (const auto& skin : skins) {
+    auto color = picture(skin.color, {255, 255, 255});
+    if (!color) return std::unexpected(glError(color.error()));
+    auto normal = picture(skin.normal, {128, 128, 255});
+    if (!normal) return std::unexpected(glError(normal.error()));
+    auto arm = picture(skin.arm, {255, 255, 255});
+    if (!arm) return std::unexpected(glError(arm.error()));
+    made.materials.push_back(
+        Material::of(std::move(*color), std::move(*normal), std::move(*arm)));
+  }
+  for (const auto& thing : scene.things) {
+    const auto& shape = scene.shapes[thing.shape];
+    for (const auto& part : shape.parts) {
+      const std::size_t worn =
+          part.slot < thing.wears.size()
+              ? thing.wears[part.slot].value_or(scene.skins.size())
+              : scene.skins.size();
+      const auto& skin = skins[worn];
+      made.things.push_back({.mesh = &made.meshes[thing.shape],
+                             .material = &made.materials[worn],
+                             .item = {.tint = {skin.tint.x, skin.tint.y,
+                                               skin.tint.z, skin.opaque},
+                                      .laid = {part.scale.x, part.scale.y,
+                                               part.move.x, part.move.y},
+                                      .reach = shape.reach,
+                                      .rough = skin.rough,
+                                      .metal = skin.metal,
+                                      .glow = skin.glow,
+                                      .clear = skin.clear ? 1.0F : 0.0F,
+                                      .bumps = skin.bumps},
+                             .first = part.first,
+                             .count = part.count,
+                             .see_through = skin.see_through});
+      made.places.push_back(exhibit.placed * thing.place);
+    }
+  }
+  return of(std::move(made));
+}
+
+ModelPainter::Things ModelPainter::Crowd::placed(const World& world) const {
+  const Mat4& turn = world.world_from_cube;
+  const auto way = [&](owl::math::vec3 v, std::size_t row) {
+    return (turn[row] * v.x) + (turn[row + 4] * v.y) + (turn[row + 8] * v.z);
+  };
+  Things made = things;
+  for (std::size_t i = 0; i < made.size(); ++i) {
+    const owl::math::affine& place = places[i];
+    for (std::size_t row = 0; row < 3; ++row) {
+      made[i].item.place.at(row) = {way(place.x, row), way(place.y, row),
+                                    way(place.z, row),
+                                    way(place.at, row) + turn[row + 12]};
+    }
+  }
+  const auto away = [&](const owl::pbr::Thing<kApi>& thing) {
+    float sum = 0;
+    for (std::size_t row = 0; row < 3; ++row) {
+      const float along = thing.item.place.at(row)[3] - world.eye[row];
+      sum += along * along;
+    }
+    return sum;
+  };
+  std::ranges::stable_sort(made, std::ranges::greater{}, away);
+  return made;
 }
 
 Mat4 ModelPainter::sunFromWorld(QVector3D to_sun) {
@@ -150,45 +252,45 @@ owl::gl::Result<void> ModelPainter::draw(
         .draw(kQuadVertices, detail.pieces)
         .transform_error(&pbrError);
   };
-  if (glass_) {
+  if (const auto* glass = std::get_if<Glass>(&body_)) {
     using Gl = owl::pbr::Backend<kApi>;
     return fit(width, height, detail.samples)
         .and_then([&]() -> owl::pbr::Result<void> {
           Gl::begin(frame, canvas_->target(), {});
-          auto drawn =
-              owl::gl::use(*glass_)
-                  .bind("world", block)
-                  .bind("place_map", place)
-                  .bind("behind_map", *behind)
-                  .viewport(width, height)
-                  .draw_indexed(mesh_.buffers().array.id(), 0, mesh_.all())
-                  .transform_error(&pbrError)
-                  .and_then(pieces);
+          auto drawn = owl::gl::use(glass->pipeline)
+                           .bind("world", block)
+                           .bind("place_map", place)
+                           .bind("behind_map", *behind)
+                           .viewport(width, height)
+                           .draw_indexed(glass->mesh.buffers().array.id(), 0,
+                                         glass->mesh.all())
+                           .transform_error(&pbrError)
+                           .and_then(pieces);
           Gl::end(frame, canvas_->target());
           return drawn;
         })
         .transform_error(&glError);
   }
+  // The one or the many: what casts a shadow, and what is drawn.
+  const auto* crowd = std::get_if<Crowd>(&body_);
+  const auto* alone = std::get_if<Alone>(&body_);
+  const Things things = crowd != nullptr ? crowd->placed(world) : Things{};
+  const std::span<const owl::pbr::Thing<kApi>> all = things;
   return fit(width, height, detail.samples)
       .and_then([&] { return fitSun(detail.sun_side); })
       .and_then([&] { return renderer_.light(device, frame, sceneOf(world)); })
-      .and_then([&] { return renderer_.cast(frame, mesh_, *sun_, sun_pieces); })
       .and_then([&] {
-        return renderer_.draw(frame, mesh_, *material_, *sun_, place, *canvas_,
-                              pieces);
+        return alone != nullptr
+                   ? renderer_.cast(frame, alone->mesh, *sun_, sun_pieces)
+                   : renderer_.cast(frame, all, *sun_, sun_pieces);
+      })
+      .and_then([&] {
+        return alone != nullptr
+                   ? renderer_.draw(frame, alone->mesh, alone->material, *sun_,
+                                    place, *canvas_, pieces)
+                   : renderer_.draw(frame, all, *sun_, place, *canvas_, pieces);
       })
       .transform_error(&glError);
-}
-
-owl::gl::Result<void> ModelPainter::lay(const owl::gl::Buffer& block,
-                                        std::uint32_t width,
-                                        std::uint32_t height) const {
-  if (!canvas_) return {};  // Nothing was drawn yet.
-  return owl::gl::use(pipelines_.layer)
-      .bind("world", block)
-      .bind("layer_map", canvas_->picture())
-      .viewport(width, height)
-      .draw(kQuadVertices);
 }
 
 }  // namespace owl3d

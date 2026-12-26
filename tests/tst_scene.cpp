@@ -59,6 +59,8 @@ class TestScene : public QObject {
   void initTestCase() {
     QStandardPaths::setTestModeEnabled(true);
     QSettings().clear();
+    QCOMPARE(Quality::instance()->percent(), 0U);
+    usualQuality();
   }
 
   void init() {
@@ -241,6 +243,7 @@ class TestScene : public QObject {
     QTest::newRow("no occlusion") << QByteArray("occlusion") << 0;
     QTest::newRow("coarse occlusion") << QByteArray("occlusion") << 1;
     QTest::newRow("no anti-aliasing") << QByteArray("smoothing") << 0;
+    QTest::newRow("half the pixels") << QByteArray("resolution") << 4;
   }
   void theQualityIsChosen() {
     QFETCH(const QByteArray, combo);
@@ -261,6 +264,73 @@ class TestScene : public QObject {
     const double changed = difference(before, after, 2);
     QVERIFY2(changed > 0.0005, qPrintable(QString::number(changed)));
     QVERIFY(cube_->drawn());
+  }
+
+  // The user's own file, as the dialog gives it: it is the last of the looks,
+  // it says what isn't there until a touch, and it is there to come back to.
+  void aFileIsOpenedAndLookedAt() {
+    Quality::instance()->setParticles(false);
+    const QImage before = picture({});
+    tap("openFile");
+    QObject* files = nullptr;
+    QTRY_VERIFY((files = window_->findChild<QObject*>("files")) != nullptr);
+    QTRY_VERIFY(files->property("visible").toBool());
+    QMetaObject::invokeMethod(files, "close");
+    QTRY_VERIFY(!files->property("visible").toBool());
+    const int mine = static_cast<int>(CubeView::looks().size());
+    cube_->open(QUrl::fromLocalFile(TEST_DATA "/scene.zip"));
+    QVERIFY(cube_->opening());
+    QTRY_COMPARE(cube_->look(), mine);
+    QVERIFY(!cube_->opening());
+    QCOMPARE(cube_->allLooks().last(), "scene");
+    QVERIFY(!cube_->shaped());
+    QTest::qWait(400);
+    auto* notice = find(window_->contentItem(), QLatin1StringView("notice"));
+    QVERIFY(notice != nullptr && notice->isVisible());
+    QVERIFY(cube_->notice().contains("words"));
+    const QImage scene = picture("scene");
+    QVERIFY(difference(before, scene) > 0.05);
+    QTest::mouseClick(window_, Qt::LeftButton, {}, {180, 600});
+    QTRY_VERIFY(!notice->isVisible());
+    // Another, and back to it by the menu.
+    choose(1);
+    QTest::qWait(300);
+    QVERIFY(difference(scene, picture({})) > 0.05);
+    choose(mine);
+    QTest::qWait(300);
+    QVERIFY(cube_->settled());
+    // One that isn't a scene changes nothing but what it says.
+    cube_->open(QUrl::fromLocalFile(TEST_DATA "/make_scene.py"));
+    QTRY_VERIFY(!cube_->opening());
+    QCOMPARE(cube_->look(), mine);
+    QVERIFY(!cube_->notice().isEmpty());
+  }
+
+  // With fewer of the pixels, everything is where it was, only less sharp.
+  void fewerPixelsAreTheSamePicture_data() {
+    QTest::addColumn<int>("look");
+    QTest::newRow("glass") << 0;
+    QTest::newRow("brick") << lookOf("Old brick");
+    QTest::newRow("compressor") << lookOf("Air compressor");
+  }
+  void fewerPixelsAreTheSamePicture() {
+    QFETCH(const int, look);
+    if (look != 0) choose(look);
+    still();
+    const QString name = QString::number(look);
+    const QImage whole = picture("whole-" + name);
+    Quality::instance()->setPercent(50);
+    const QImage half = picture("half-" + name);
+    QVERIFY(difference(whole, half, 2) > 0.001);
+    const auto small = [](const QImage& of) {
+      return of.scaled(of.size() / 8, Qt::IgnoreAspectRatio,
+                       Qt::SmoothTransformation);
+    };
+    const double moved = difference(small(whole), small(half), 24);
+    QVERIFY2(moved < 0.01, qPrintable(QString::number(moved)));
+    // And whole again, as it was.
+    Quality::instance()->setPercent(100);
+    QCOMPARE(difference(whole, picture({}), 2), 0.0);
   }
 
   void aComboClosesAndChangesNothingWithATapOutside() {
@@ -348,6 +418,7 @@ class TestScene : public QObject {
       quality->setShadowSide(2048);
       quality->setOcclusionSide(0);
       quality->setSamples(1);
+      quality->setPercent(70);
     }
     looks->setTheme(StyleSettings::Dark);
     looks->setGlassTransparency(0.2);
@@ -360,6 +431,7 @@ class TestScene : public QObject {
       QCOMPARE(quality->shadowSide(), 2048U);
       QCOMPARE(quality->occlusionSide(), 0U);
       QCOMPARE(quality->samples(), 1U);
+      QCOMPARE(quality->percent(), 70U);
       looks->setTheme(StyleSettings::Dark);
       usualQuality();
     }
@@ -407,6 +479,9 @@ class TestScene : public QObject {
     quality->setOcclusionSide(2048);
     quality->setMostSamples(4);
     quality->setSamples(4);
+    // By itself it goes by how fast this machine is: the pictures wouldn't be
+    // the same twice.
+    quality->setPercent(100);
   }
 
   /** The world stops: two pictures of it differ by how they are drawn. */
@@ -450,6 +525,11 @@ class TestScene : public QObject {
         window_->findChild<QObject*>(QString::fromLatin1(button) + "-menu");
     QVERIFY(menu != nullptr);
     QTRY_VERIFY(menu->property("opened").toBool());
+    // One further down than the window goes: scrolled to.
+    auto* const list = menu->property("contentItem").value<QObject*>();
+    constexpr int kContain = 4;
+    QVERIFY(QMetaObject::invokeMethod(list, "positionViewAtIndex",
+                                      Q_ARG(int, which), Q_ARG(int, kContain)));
     tap(name.constData());
     QTRY_VERIFY(!menu->property("visible").toBool());
     QTRY_VERIFY(cube_->settled());

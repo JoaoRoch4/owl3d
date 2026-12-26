@@ -42,6 +42,9 @@ class Quality : public QObject {
       QStringList smoothingNames READ smoothingNames NOTIFY changed FINAL)
   Q_PROPERTY(
       int smoothing READ smoothing WRITE setSmoothing NOTIFY changed FINAL)
+  Q_PROPERTY(QStringList resolutionNames READ resolutionNames CONSTANT FINAL)
+  Q_PROPERTY(
+      int resolution READ resolution WRITE setResolution NOTIFY changed FINAL)
 
  public:
   static Quality* instance();
@@ -61,6 +64,9 @@ class Quality : public QObject {
   [[nodiscard]] QStringList smoothingNames() const;
   [[nodiscard]] int smoothing() const;
   void setSmoothing(int which);
+  [[nodiscard]] static QStringList resolutionNames();
+  [[nodiscard]] int resolution() const { return resolution_; }
+  void setResolution(int which);
 
   // What they stand for, which is also what is kept on the disk: one that
   // isn't among the choices changes nothing.
@@ -74,6 +80,15 @@ class Quality : public QObject {
    * anti-aliasing. */
   [[nodiscard]] std::uint32_t samples() const;
   void setSamples(std::uint32_t samples);
+
+  /** Of the screen's pixels, along each side, so many in a hundred are drawn;
+   * 0: as many as come in time. */
+  [[nodiscard]] std::uint32_t percent() const;
+  void setPercent(std::uint32_t percent);
+  /** The same of 1. */
+  [[nodiscard]] float share() const {
+    return static_cast<float>(percent()) / 100;
+  }
 
   /** The most samples the GPU has: no more are offered. */
   void setMostSamples(std::uint32_t most);
@@ -91,6 +106,7 @@ class Quality : public QObject {
   int shadow_;
   int occlusion_;
   int smoothing_;
+  int resolution_ = 0;
   std::uint32_t most_samples_;
 };
 

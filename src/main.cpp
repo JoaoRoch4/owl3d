@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QDir>
 #include <QGuiApplication>
 #include <QLocale>
 #include <QQmlApplicationEngine>
@@ -7,10 +8,13 @@
 #include <QQuickWindow>
 #include <QSGRendererInterface>
 #include <QString>
+#include <QStringList>
 #include <QSurfaceFormat>
 #include <QTranslator>
+#include <QUrl>
 #include <array>
 
+#include "cubeview.h"
 #include "keptlooks.h"
 
 // Owl 3D: one cube, drawn with OpenGL ES inside a Qt Quick window
@@ -47,5 +51,13 @@ int main(int argc, char* argv[]) {
       &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
       [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
   engine.loadFromModule("Owl3d", "Main");
+  // On a computer: owl3d <a .owl3, a .blend or a .zip with one>.
+  const QStringList given = QGuiApplication::arguments();
+  if (given.size() > 1 && !engine.rootObjects().isEmpty()) {
+    if (auto* view =
+            engine.rootObjects().constFirst()->findChild<owl3d::CubeView*>()) {
+      view->open(QUrl::fromUserInput(given.at(1), QDir::currentPath()));
+    }
+  }
   return QGuiApplication::exec();
 }

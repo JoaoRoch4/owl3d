@@ -94,6 +94,16 @@ Column {
               .arg("Rob Tuytel")
     }
     Line {
+        text: qsTr("%1, by %2.")
+              .arg(root.ofPolyHaven("wooden_barrel", "Wooden Barrel"))
+              .arg("Dimitrios Savva")
+    }
+    Line {
+        text: qsTr("%1, by %2.")
+              .arg(root.ofPolyHaven("marble_cliff_03", "Marble Cliff 03"))
+              .arg("Amal Kumar")
+    }
+    Line {
         text: qsTr("The light, the models and the materials come from %1, in the public domain (CC0).")
               .arg(LinkText.inLink("https://polyhaven.com/license", "Poly Haven"))
     }
