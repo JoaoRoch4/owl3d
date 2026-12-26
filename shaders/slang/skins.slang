@@ -125,10 +125,9 @@ Seen sunPieceVertex(int corner : SV_VulkanVertexID, int which : SV_VulkanInstanc
 // Past a dot's edge there is nothing: as far as can be, which the depth test
 // refuses. OpenGL ES has none of Slang's discard.
 [shader("fragment")]
-float4 sunPieceFragment(Seen from, out float depth : SV_Depth) : SV_Target {
+void sunPieceFragment(Seen from, out float depth : SV_Depth) {
   bool past = from.dot > 0.5 && dot(from.spot.xy, from.spot.xy) > 1.0;
   depth = past ? 1.0 : from.spot.z;
-  return pbr::packed(from.spot.z);
 }
 
 // ── A model's picture, over the place (its vertices are cube_ground.vert's) ──

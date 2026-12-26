@@ -34,6 +34,9 @@ class ModelPainter {
     std::uint32_t sun_side; /**< The shadows' picture; 0: none of them. */
     std::uint32_t samples;  /**< A pixel's; no more than the GPU has. */
     std::uint32_t pieces;   /**< So much of the confetti. */
+    /** Of each side of the view, so much is drawn; 0: as many as come in time
+     * (owl::pbr::Pace). */
+    float share;
   };
 
   /** The model's own pictures. */
@@ -55,10 +58,10 @@ class ModelPainter {
       const owl::gl::Texture& place, const owl::gl::Texture* behind,
       std::uint32_t width, std::uint32_t height, const Detail& detail);
 
-  /** The picture draw() made, over what is in the framebuffer. */
-  [[nodiscard]] owl::gl::Result<void> lay(const owl::gl::Buffer& block,
-                                          std::uint32_t width,
-                                          std::uint32_t height) const;
+  /** The picture draw() made, to lay over the place; none before it. */
+  [[nodiscard]] const owl::gl::Texture* picture() const {
+    return canvas_ ? &canvas_->picture() : nullptr;
+  }
 
   /** World::sun_from_world, for a sun that way. */
   [[nodiscard]] static Mat4 sunFromWorld(QVector3D to_sun);
@@ -73,7 +76,6 @@ class ModelPainter {
   struct Pipelines {
     Pipeline piece;
     Pipeline sun_piece;
-    Pipeline layer;
 
     [[nodiscard]] static owl::gl::Result<Pipelines> make();
   };

@@ -23,6 +23,7 @@ constexpr auto kParticles = "quality/particles";
 constexpr auto kShadows = "quality/shadowSide";
 constexpr auto kOcclusion = "quality/occlusionSide";
 constexpr auto kSamples = "quality/samples";
+constexpr auto kPercent = "quality/percent";
 
 }  // namespace
 
@@ -43,6 +44,7 @@ KeptLooks::KeptLooks(QObject* parent) : QObject(parent) {
   quality->setOcclusionSide(
       kept.value(kOcclusion, quality->occlusionSide()).toUInt());
   quality->setSamples(kept.value(kSamples, quality->samples()).toUInt());
+  quality->setPercent(kept.value(kPercent, quality->percent()).toUInt());
   connect(quality, &Quality::changed, this, &KeptLooks::saveQuality);
 }
 
@@ -61,15 +63,17 @@ void KeptLooks::save() {
 
 void KeptLooks::saveQuality() {
   const Quality* quality = Quality::instance();
-  writer_.post(
-      [particles = quality->particles(), shadows = quality->shadowSide(),
-       occlusion = quality->occlusionSide(), samples = quality->samples()] {
-        QSettings kept;
-        kept.setValue(kParticles, particles);
-        kept.setValue(kShadows, shadows);
-        kept.setValue(kOcclusion, occlusion);
-        kept.setValue(kSamples, samples);
-      });
+  writer_.post([particles = quality->particles(),
+                shadows = quality->shadowSide(),
+                occlusion = quality->occlusionSide(),
+                samples = quality->samples(), percent = quality->percent()] {
+    QSettings kept;
+    kept.setValue(kParticles, particles);
+    kept.setValue(kShadows, shadows);
+    kept.setValue(kOcclusion, occlusion);
+    kept.setValue(kSamples, samples);
+    kept.setValue(kPercent, percent);
+  });
 }
 
 }  // namespace owl3d

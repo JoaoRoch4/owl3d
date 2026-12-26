@@ -38,8 +38,16 @@ else()
     add_library(KTX::ktx ALIAS ktx_read)
 endif()
 
+# Blender's files are packed with zstd (owl::blend): the one inside libktx.
+FetchContent_GetProperties(Ktx SOURCE_DIR ktx_source)
+add_library(owl3d_zstd INTERFACE)
+target_include_directories(owl3d_zstd SYSTEM INTERFACE
+    "${ktx_source}/external/basisu/zstd")
+target_link_libraries(owl3d_zstd INTERFACE KTX::ktx)
+add_library(zstd::libzstd ALIAS owl3d_zstd)
+
 set(OWL_GLESK OFF CACHE BOOL "owl-stl: the GL context is Qt's" FORCE)
-foreach(part IN ITEMS QT QT_UI VKL MODEL)
+foreach(part IN ITEMS QT QT_UI VKL BLEND MODEL)
     set(OWL_${part} ON CACHE BOOL "owl-stl, for the app" FORCE)
 endforeach()
 set(VKL_KTX ON CACHE BOOL "owl::gl reads KTX2 files" FORCE)

@@ -142,6 +142,14 @@
         <translation>A sombra das frestas e dos cantos.</translation>
     </message>
     <message>
+        <source>Resolution</source>
+        <translation>Resolução</translation>
+    </message>
+    <message>
+        <source>Fewer pixels are drawn faster. Automatic uses all it can without lagging.</source>
+        <translation>Menos pixels são desenhados mais rápido. A automática usa todos os que dá sem travar.</translation>
+    </message>
+    <message>
         <source>Anti-aliasing</source>
         <translation>Anti-aliasing</translation>
     </message>
@@ -252,6 +260,10 @@
     <message>
         <source>Off</source>
         <translation>Desligado</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automática</translation>
     </message>
 </context>
 <context>

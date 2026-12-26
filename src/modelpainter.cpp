@@ -52,12 +52,8 @@ owl::gl::Result<ModelPainter::Pipelines> ModelPainter::Pipelines::make() {
       "skins.sunPieceVertex.gles", "skins.sunPieceFragment.gles",
       {.depth_test = true, .depth_write = true}, "confetti's shadow");
   if (!sun_piece) return std::unexpected(sun_piece.error());
-  auto layer = pipelineOf("cube_ground.vert.gles", "skins.layerFragment.gles",
-                          {.blend = true}, "model's picture");
-  if (!layer) return std::unexpected(layer.error());
   return Pipelines{.piece = std::move(*piece),
-                   .sun_piece = std::move(*sun_piece),
-                   .layer = std::move(*layer)};
+                   .sun_piece = std::move(*sun_piece)};
 }
 
 owl::gl::Result<ModelPainter> ModelPainter::create(const Model& model,
@@ -178,17 +174,6 @@ owl::gl::Result<void> ModelPainter::draw(
                               pieces);
       })
       .transform_error(&glError);
-}
-
-owl::gl::Result<void> ModelPainter::lay(const owl::gl::Buffer& block,
-                                        std::uint32_t width,
-                                        std::uint32_t height) const {
-  if (!canvas_) return {};  // Nothing was drawn yet.
-  return owl::gl::use(pipelines_.layer)
-      .bind("world", block)
-      .bind("layer_map", canvas_->picture())
-      .viewport(width, height)
-      .draw(kQuadVertices);
 }
 
 }  // namespace owl3d

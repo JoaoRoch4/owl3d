@@ -59,6 +59,8 @@ class TestScene : public QObject {
   void initTestCase() {
     QStandardPaths::setTestModeEnabled(true);
     QSettings().clear();
+    QCOMPARE(Quality::instance()->percent(), 0U);
+    usualQuality();
   }
 
   void init() {
@@ -241,6 +243,7 @@ class TestScene : public QObject {
     QTest::newRow("no occlusion") << QByteArray("occlusion") << 0;
     QTest::newRow("coarse occlusion") << QByteArray("occlusion") << 1;
     QTest::newRow("no anti-aliasing") << QByteArray("smoothing") << 0;
+    QTest::newRow("half the pixels") << QByteArray("resolution") << 4;
   }
   void theQualityIsChosen() {
     QFETCH(const QByteArray, combo);
@@ -261,6 +264,33 @@ class TestScene : public QObject {
     const double changed = difference(before, after, 2);
     QVERIFY2(changed > 0.0005, qPrintable(QString::number(changed)));
     QVERIFY(cube_->drawn());
+  }
+
+  // With fewer of the pixels, everything is where it was, only less sharp.
+  void fewerPixelsAreTheSamePicture_data() {
+    QTest::addColumn<int>("look");
+    QTest::newRow("glass") << 0;
+    QTest::newRow("brick") << lookOf("Old brick");
+    QTest::newRow("compressor") << lookOf("Air compressor");
+  }
+  void fewerPixelsAreTheSamePicture() {
+    QFETCH(const int, look);
+    if (look != 0) choose(look);
+    still();
+    const QString name = QString::number(look);
+    const QImage whole = picture("whole-" + name);
+    Quality::instance()->setPercent(50);
+    const QImage half = picture("half-" + name);
+    QVERIFY(difference(whole, half, 2) > 0.001);
+    const auto small = [](const QImage& of) {
+      return of.scaled(of.size() / 8, Qt::IgnoreAspectRatio,
+                       Qt::SmoothTransformation);
+    };
+    const double moved = difference(small(whole), small(half), 24);
+    QVERIFY2(moved < 0.01, qPrintable(QString::number(moved)));
+    // And whole again, as it was.
+    Quality::instance()->setPercent(100);
+    QCOMPARE(difference(whole, picture({}), 2), 0.0);
   }
 
   void aComboClosesAndChangesNothingWithATapOutside() {
@@ -348,6 +378,7 @@ class TestScene : public QObject {
       quality->setShadowSide(2048);
       quality->setOcclusionSide(0);
       quality->setSamples(1);
+      quality->setPercent(70);
     }
     looks->setTheme(StyleSettings::Dark);
     looks->setGlassTransparency(0.2);
@@ -360,6 +391,7 @@ class TestScene : public QObject {
       QCOMPARE(quality->shadowSide(), 2048U);
       QCOMPARE(quality->occlusionSide(), 0U);
       QCOMPARE(quality->samples(), 1U);
+      QCOMPARE(quality->percent(), 70U);
       looks->setTheme(StyleSettings::Dark);
       usualQuality();
     }
@@ -407,6 +439,9 @@ class TestScene : public QObject {
     quality->setOcclusionSide(2048);
     quality->setMostSamples(4);
     quality->setSamples(4);
+    // By itself it goes by how fast this machine is: the pictures wouldn't be
+    // the same twice.
+    quality->setPercent(100);
   }
 
   /** The world stops: two pictures of it differ by how they are drawn. */

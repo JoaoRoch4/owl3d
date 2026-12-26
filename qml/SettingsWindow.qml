@@ -70,13 +70,24 @@ TabWindow {
         }
 
         SettingsCombo {
+            objectName: "resolution"
+            Layout.fillWidth: true
+            label: qsTr("Resolution")
+            subtitle: qsTr("Fewer pixels are drawn faster. Automatic uses all it can without lagging.")
+            options: Quality.resolutionNames
+            current: Quality.resolution
+            // The window itself: under it is the cube, which would be drawn twice.
+            backdrop: root
+            onPicked: (index) => Quality.resolution = index
+        }
+
+        SettingsCombo {
             objectName: "shadow"
             Layout.fillWidth: true
             label: qsTr("Shadow resolution")
             subtitle: qsTr("How sharp they are. The cube's always are; Off takes those away too.")
             options: Quality.shadowNames
             current: Quality.shadow
-            // The window itself: under it is the cube, which would be drawn twice.
             backdrop: root
             onPicked: (index) => Quality.shadow = index
         }

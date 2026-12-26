@@ -20,6 +20,8 @@ constexpr std::array<std::uint32_t, 5> kShadowSides{0, 512, 1024, 2048, 4096};
  * eye tells them no more (measured on 2026-12-26). */
 constexpr std::array<std::uint32_t, 5> kOcclusionSides{0, 64, 128, 512, 2048};
 constexpr std::array<std::uint32_t, 4> kSamples{1, 2, 4, 8};
+/** The first by itself: as many as come in time. */
+constexpr std::array<std::uint32_t, 5> kPercents{0, 100, 85, 70, 50};
 /** Every OpenGL ES 3 has them. */
 constexpr std::uint32_t kSureSamples = 4;
 
@@ -36,10 +38,10 @@ std::uint32_t at(const std::array<std::uint32_t, N>& choices, int which) {
   return choices.at(static_cast<std::size_t>(which));
 }
 
-/** "Off", then each of the others as name has it. */
-QStringList namesOf(std::span<const std::uint32_t> choices,
-                    const QString& name) {
-  QStringList names{Quality::tr("Off")};
+/** The first by its own name, then each of the others as name has it. */
+QStringList namesOf(std::span<const std::uint32_t> choices, const QString& name,
+                    const QString& first = Quality::tr("Off")) {
+  QStringList names{first};
   std::ranges::transform(
       choices.subspan(1), std::back_inserter(names),
       [&](std::uint32_t choice) { return name.arg(choice); });
@@ -127,6 +129,20 @@ std::uint32_t Quality::samples() const { return at(kSamples, smoothing_); }
 
 void Quality::setSamples(std::uint32_t samples) {
   setSmoothing(placeOf(kSamples, samples));
+}
+
+QStringList Quality::resolutionNames() {
+  return namesOf(kPercents, QStringLiteral("%1%"), tr("Automatic"));
+}
+
+void Quality::setResolution(int which) {
+  choose(resolution_, which, std::ssize(kPercents));
+}
+
+std::uint32_t Quality::percent() const { return at(kPercents, resolution_); }
+
+void Quality::setPercent(std::uint32_t percent) {
+  setResolution(placeOf(kPercents, percent));
 }
 
 void Quality::setMostSamples(std::uint32_t most) {
