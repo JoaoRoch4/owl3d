@@ -48,6 +48,8 @@ jobs:
     name: apk (${{ matrix.preset }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      KIND: ${{ startsWith(matrix.preset, 'android-test') && 'debug' || 'release' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -92,13 +94,16 @@ jobs:
 
       # What Gradle downloads: the Maven repositories refuse a runner that asks
       # too much ("429 Too Many Requests"); buildApk.py waits and asks again.
+      # One for each of Gradle's kinds: only the release one runs lint, and with
+      # the debug one's cache it downloaded that every time (2026-12-26).
       - name: Gradle's cache
         uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('android/build.gradle', 'android/gradle/**') }}
+          key: gradle-${{ env.KIND }}-${{ hashFiles('android/build.gradle', 'android/gradle/**') }}
+          restore-keys: gradle-${{ hashFiles('android/build.gradle', 'android/gradle/**') }}
 
       # It checks the package, the version, the code and the signature.
       - name: ./buildApk.py
