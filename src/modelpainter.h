@@ -11,21 +11,23 @@
 #include <optional>
 #include <utility>
 #include <variant>
+#include <vector>
 
 #include "drawparts.h"
 #include "model.h"
+#include "scenefile.h"
 
 namespace owl3d {
 
 /**
- * A model, or a shape (shape.h), and the confetti around it, in the light of
- * the place and with the sun's shadows: owl::pbr's Renderer, with the app's
- * confetti among what it draws. A shape may be of glass instead, by the
- * app's own shader. Unlike the cube, no order of drawing hides what is behind
- * a model:
- * it needs a depth buffer, and Qt Quick's own is Qt's. So they are drawn
- * apart, in the Renderer's Canvas, and laid over the place. In Qt's context,
- * on the render thread; Qt's framebuffer is bound again after each call.
+ * A model, a shape (shape.h) or a whole scene, and the confetti around it, in
+ * the light of the place and with the sun's shadows: owl::pbr's Renderer, with
+ * the app's confetti among what it draws. A shape may be of glass instead, by
+ * the app's own shader. Unlike the cube, no order of drawing hides what is
+ * behind a model: it needs a depth buffer, and Qt Quick's own is Qt's. So they
+ * are drawn apart, in the Renderer's Canvas, and laid over the place. In Qt's
+ * context, on the render thread; Qt's framebuffer is bound again after each
+ * call.
  */
 class ModelPainter {
  public:
@@ -46,9 +48,14 @@ class ModelPainter {
   using Skin = std::variant<Own, QString, Shape>;
   [[nodiscard]] static owl::gl::Result<ModelPainter> create(const Model& model,
                                                             const Skin& skin);
+  /** All of a scene, each thing in its own materials. */
+  [[nodiscard]] static owl::gl::Result<ModelPainter> create(
+      const Exhibit& exhibit);
 
   /** Whether draw() needs the confetti behind it, for the glass to bend. */
-  [[nodiscard]] bool bends() const { return glass_.has_value(); }
+  [[nodiscard]] bool bends() const {
+    return std::holds_alternative<Glass>(body_);
+  }
 
   /** Draws them in a picture of that size, in pixels. block: world, for the
    * app's own shaders. place: the place's light. behind: the confetti behind
@@ -71,6 +78,30 @@ class ModelPainter {
   using Mesh = owl::pbr::Mesh<kApi>;
   using ShadowMap = owl::pbr::ShadowMap<kApi>;
   using Canvas = owl::pbr::Canvas<kApi>;
+  using Things = std::vector<owl::pbr::Thing<kApi>>;
+
+  /** One mesh of glass, by the app's own shader. */
+  struct Glass {
+    Mesh mesh;
+    Pipeline pipeline;
+  };
+  /** One mesh of one material. */
+  struct Alone {
+    Mesh mesh;
+    Material material;
+  };
+  /** A scene's. Its things point into the other two. */
+  struct Crowd {
+    std::vector<Mesh> meshes;
+    std::vector<Material> materials;
+    Things things; /**< With no place yet. */
+    /** Where each of them is in the exhibit. */
+    std::vector<owl::math::affine> places;
+
+    /** They in the world, the farthest first of those one sees through. */
+    [[nodiscard]] Things placed(const World& world) const;
+  };
+  using Drawn = std::variant<Glass, Alone, Crowd>;
 
   /** What the app draws itself. */
   struct Pipelines {
@@ -80,13 +111,12 @@ class ModelPainter {
     [[nodiscard]] static owl::gl::Result<Pipelines> make();
   };
 
-  ModelPainter(Renderer renderer, Mesh mesh, std::optional<Material> material,
-               std::optional<Pipeline> glass, Pipelines pipelines)
+  ModelPainter(Renderer renderer, Drawn body, Pipelines pipelines)
       : renderer_(std::move(renderer)),
-        mesh_(std::move(mesh)),
-        material_(std::move(material)),
-        glass_(std::move(glass)),
+        body_(std::move(body)),
         pipelines_(std::move(pipelines)) {}
+  /** What draws body, whatever it is. */
+  [[nodiscard]] static owl::gl::Result<ModelPainter> of(Drawn body);
 
   /** The canvas and the sun's picture as asked for: new ones when that
    * changes. */
@@ -96,10 +126,7 @@ class ModelPainter {
   [[nodiscard]] owl::pbr::Result<void> fitSun(std::uint32_t side);
 
   Renderer renderer_;
-  Mesh mesh_;
-  // One of the two.
-  std::optional<Material> material_;
-  std::optional<Pipeline> glass_;
+  Drawn body_;
   Pipelines pipelines_;
   std::optional<ShadowMap> sun_;
   std::uint32_t sun_side_ = 0; /**< As asked for: the GPU may have less. */

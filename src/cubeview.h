@@ -9,10 +9,12 @@
 #include <QString>
 #include <QStringList>
 #include <QThreadPool>
+#include <QUrl>
 #include <QtTypes>
 #include <memory>
 
 #include "cubeworld.h"
+#include "scenefile.h"
 #include "shape.h"
 
 namespace owl3d {
@@ -40,8 +42,9 @@ class CubeView : public QQuickItem {
   /** Which place: at first, the one the hour asks for. */
   Q_PROPERTY(bool night READ night WRITE setNight NOTIFY nightChanged FINAL)
   /** What can be under the confetti, by its name: a shape, of glass or of one
-   * of the materials, or a model. */
-  Q_PROPERTY(QStringList looks READ looks CONSTANT FINAL)
+   * of the materials, or a model. The last is the user's file, once open()ed.
+   */
+  Q_PROPERTY(QStringList looks READ allLooks NOTIFY openedChanged FINAL)
   /** Which of looks is; at first the glass (the user, 2026-12-25). */
   Q_PROPERTY(int look READ look WRITE setLook NOTIFY lookChanged FINAL)
   /** The shapes a material or the glass can have, by their names. */
@@ -50,6 +53,11 @@ class CubeView : public QQuickItem {
   Q_PROPERTY(int shape READ shape WRITE setShape NOTIFY shapeChanged FINAL)
   /** Whether what is looked at has the shape: a model has its own. */
   Q_PROPERTY(bool shaped READ shaped NOTIFY lookChanged FINAL)
+  /** A file is being read. */
+  Q_PROPERTY(bool opening READ opening NOTIFY openedChanged FINAL)
+  /** What there is to say of the last one: why it can't be opened, or what of
+   * it isn't there. Often nothing. */
+  Q_PROPERTY(QString notice READ notice NOTIFY openedChanged FINAL)
   /** The GPU and its OpenGL ES, once it drew. */
   Q_PROPERTY(QString driver READ driver NOTIFY driverChanged FINAL)
 
@@ -60,7 +68,9 @@ class CubeView : public QQuickItem {
   bool ready() const { return place_ != nullptr; }
   bool night() const { return night_; }
   void setNight(bool night);
+  /** The app's own. */
   static QStringList looks();
+  QStringList allLooks() const;
   int look() const { return look_; }
   void setLook(int look);
   static QStringList shapes();
@@ -70,10 +80,15 @@ class CubeView : public QQuickItem {
   /** What is drawn is what was asked for: a model takes a moment to read, and
    * a shape to make. */
   [[nodiscard]] bool settled() const;
+  bool opening() const { return opening_; }
+  QString notice() const { return notice_; }
   QString driver() const { return driver_; }
   /** Whether it is dark at that hour of the day. */
   static bool darkAt(int hour) { return hour < 6 || hour >= 18; }
   const CubeWorld& world() const { return world_; }
+
+  /** Looks at the user's own file (openFile()), once it is read. */
+  Q_INVOKABLE void open(const QUrl& file);
 
   /** seconds went by. */
   Q_INVOKABLE void advance(qreal seconds);
@@ -91,6 +106,7 @@ class CubeView : public QQuickItem {
   void nightChanged();
   void lookChanged();
   void shapeChanged();
+  void openedChanged();
   void driverChanged();
 
  protected:
@@ -108,12 +124,13 @@ class CubeView : public QQuickItem {
   struct Shown {
     int look = 0;
     Shape shape = Shape::kCube;
-    std::shared_ptr<const Model> model{}; /**< None for the cube. */
+    Body body{}; /**< Nothing for the cube. */
   };
   /** Brings what look_ and shape_ ask for, off this thread if it takes long. */
   void bring();
   /** Draws it, and the confetti lands on it. */
   void show(Shown shown);
+  void opened(const OpenedResult& read);
   void refuse(const char* why);
 
   CubeWorld world_;
@@ -122,6 +139,9 @@ class CubeView : public QQuickItem {
   int look_ = 0;
   int shape_ = 0;
   Shown shown_;
+  Opened opened_; /**< With no name: none yet. */
+  bool opening_ = false;
+  QString notice_;
   QString driver_;
   bool drawn_ = false;
   bool refused_ = false;

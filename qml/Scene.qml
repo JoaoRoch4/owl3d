@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Material
+import QtQuick.Dialogs
 import Owl.Controls
 import Owl.Style
 
@@ -95,6 +96,7 @@ BackScope {
             onActiveChanged: {
                 if (active) {
                     hint.opacity = 0
+                    notice.opacity = 0
                     cube.grab()
                 } else {
                     cube.letGo()
@@ -147,7 +149,7 @@ BackScope {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 32 + parent.SafeArea.margins.bottom
-        visible: cube.drawn && !settings.shown && opacity > 0
+        visible: cube.drawn && !settings.shown && opacity > 0 && !notice.visible
         text: qsTr("Drag to turn, pinch to come closer")
         // Over a bright place too.
         color: "white"
@@ -205,6 +207,57 @@ BackScope {
             current: cube.shape
             covered: root.SafeArea.margins.bottom
             onPicked: (index) => cube.shape = index
+        }
+
+        // A model or a scene of the user's own.
+        CircleButton {
+            objectName: "openFile"
+            source: Qt.resolvedUrl("icons/open.svg")
+            tint: "white"
+            enabled: !cube.opening
+            Accessible.name: qsTr("Open a file")
+            onClicked: files.open()
+        }
+    }
+
+    // Android's own, on the phone. It shows every file: it wouldn't know
+    // which of them are .owl3 or .blend.
+    FileDialog {
+        id: files
+
+        objectName: "files"
+        title: qsTr("A .owl3, a .blend, or a .zip with one")
+        onAccepted: cube.open(selectedFile)
+    }
+
+    BusyIndicator {
+        objectName: "opening"
+        anchors.centerIn: parent
+        running: cube.opening
+    }
+
+    // What there is to say of the file: until the next touch.
+    Label {
+        id: notice
+
+        property string said: cube.notice
+
+        objectName: "notice"
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 32 + parent.SafeArea.margins.bottom
+        width: Math.min(implicitWidth, parent.width - 48)
+        padding: 12
+        visible: opacity > 0 && notice.text.length > 0 && !settings.shown
+        text: cube.notice
+        wrapMode: Text.Wrap
+        color: "white"
+        font: HintText.font
+        onSaidChanged: opacity = 1
+
+        background: GlassSurface {
+            draw: DrawMenu {}
+            still: true
         }
     }
 

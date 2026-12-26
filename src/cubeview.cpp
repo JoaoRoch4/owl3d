@@ -13,6 +13,7 @@
 #include <QMetaObject>
 #include <QOpenGLContext>
 #include <QPointer>
+#include <QQmlFile>
 #include <QQuickWindow>
 #include <QRandomGenerator>
 #include <QRect>
@@ -20,9 +21,11 @@
 #include <QSGRendererInterface>
 #include <QString>
 #include <QTime>
+#include <QUrl>
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -32,6 +35,7 @@
 #include <span>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "drawparts.h"
@@ -39,6 +43,7 @@
 #include "model.h"
 #include "modelpainter.h"
 #include "quality.h"
+#include "scenefile.h"
 
 namespace owl3d {
 
@@ -53,6 +58,7 @@ struct Look {
     kGlass, /**< A shape of glass. */
     kSkin,  /**< A shape in a material's pictures. */
     kModel, /**< The model, which has its own shape. */
+    kFile,  /**< One of the user's own. */
   };
   const char* name;
   Kind kind = Kind::kSkin;
@@ -123,7 +129,34 @@ constexpr std::array kLooks{
          .pictures = "barrel"}};
 
 [[nodiscard]] const Look& lookAt(int which) {
-  return kLooks.at(static_cast<std::size_t>(which));
+  static constexpr Look kFile{.name = "", .kind = Look::Kind::kFile};
+  return std::cmp_less(which, kLooks.size())
+             ? kLooks.at(static_cast<std::size_t>(which))
+             : kFile;
+}
+
+/** Whether it is drawn apart, with a depth buffer: all but the cube. */
+[[nodiscard]] bool drawnApart(const Body& body) {
+  return !std::holds_alternative<std::monostate>(body);
+}
+
+/** Model::reach, where the app's own shaders draw it. */
+[[nodiscard]] float reachOf(const Body& body) {
+  const auto* model = std::get_if<std::shared_ptr<const Model>>(&body);
+  return model != nullptr ? (*model)->reach : 1;
+}
+
+/** What the confetti lands on, which keeps body alive; none for the cube. */
+[[nodiscard]] std::shared_ptr<const Solid> skinOf(const Body& body) {
+  return std::visit(
+      []<typename T>(const T& one) -> std::shared_ptr<const Solid> {
+        if constexpr (std::same_as<T, std::monostate>) {
+          return nullptr;
+        } else {
+          return {one, &one->skin};
+        }
+      },
+      body);
 }
 
 /** On a thread of the pool; nullptr if it can't be read. */
@@ -209,7 +242,7 @@ struct Frame {
 };
 
 [[nodiscard]] Frame frameOf(const CubeWorld& world, const Environment& place,
-                            QSizeF size, int which, const Model* model,
+                            QSizeF size, int which, const Body& body,
                             const Quality& quality) {
   const Look& look = lookAt(which);
   const bool glass = look.kind == Look::Kind::kGlass;
@@ -231,7 +264,7 @@ struct Frame {
                 .skin = {look.paler, look.relief,
                          quality.shadowSide() > 0 ? 1.0F : 0.0F,
                          static_cast<float>(quality.occlusionSide())},
-                .shape = {model != nullptr ? model->reach : 1, 0, 0, 0}},
+                .shape = {reachOf(body), 0, 0, 0}},
       .view_from_world = world.clipFromWorld(),
       .look = which};
   std::ranges::transform(place.wall, frame.world.wall.begin(),
@@ -246,7 +279,7 @@ struct Frame {
         return from.lengthSquared() < world.eye().lengthSquared();
       });
   const auto behind =
-      model != nullptr
+      drawnApart(body)
           ? static_cast<std::uint32_t>(further - order.pieces.begin())
           : static_cast<std::uint32_t>(order.behind);
   frame.behind = particles ? behind : 0;
@@ -283,15 +316,15 @@ class CubeNode final : public QSGRenderNode {
   CubeNode(const CubeNode&) = delete;
   CubeNode& operator=(const CubeNode&) = delete;
 
-  void set(const Frame& frame, std::shared_ptr<const Model> model,
+  void set(const Frame& frame, Body body,
            std::shared_ptr<const Environment> place) {
     // The GPU holds one look's pictures, and one model, at a time.
-    if (frame.look != frame_.look || model != model_) {
+    if (frame.look != frame_.look || body != body_) {
       worn_out_ = true;
       pace_.restart();
     }
     frame_ = frame;
-    model_ = std::move(model);
+    body_ = std::move(body);
     if (place != place_) stale_ = true;
     place_ = std::move(place);
     markDirty(DirtyMaterial);
@@ -516,7 +549,7 @@ class CubeNode final : public QSGRenderNode {
     const std::uint32_t width = pixels(frame_.size.width() * share);
     const std::uint32_t height = pixels(frame_.size.height() * share);
     const owl::gl::Texture* picture = nullptr;
-    if (model_) {
+    if (drawnApart(body_)) {
       const auto drawn = painter_->draw(frame_.world, made_->world, *place_map_,
                                         behind_ ? &behind_->picture : nullptr,
                                         width, height, frame_.detail);
@@ -561,12 +594,20 @@ class CubeNode final : public QSGRenderNode {
     }
     const Look& look = lookAt(frame_.look);
     const QString pictures = QString::fromLatin1(look.pictures);
-    if (!model_ && look.kind == Look::Kind::kSkin && !material_) {
+    if (!drawnApart(body_) && look.kind == Look::Kind::kSkin && !material_) {
       auto material = materialOf(pictures);
       if (!material) return std::unexpected(material.error());
       material_.emplace(std::move(*material));
     }
-    if (model_ && !painter_) {
+    if (const auto* exhibit =
+            std::get_if<std::shared_ptr<const Exhibit>>(&body_);
+        exhibit != nullptr && !painter_) {
+      auto painter = ModelPainter::create(**exhibit);
+      if (!painter) return std::unexpected(painter.error());
+      painter_.emplace(std::move(*painter));
+    }
+    if (const auto* model = std::get_if<std::shared_ptr<const Model>>(&body_);
+        model != nullptr && !painter_) {
       const auto skin = [&]() -> ModelPainter::Skin {
         switch (look.kind) {
           case Look::Kind::kGlass:
@@ -574,11 +615,12 @@ class CubeNode final : public QSGRenderNode {
           case Look::Kind::kSkin:
             return pictures;
           case Look::Kind::kModel:
+          case Look::Kind::kFile:
             break;
         }
         return ModelPainter::Own{};
       };
-      auto painter = ModelPainter::create(*model_, skin());
+      auto painter = ModelPainter::create(**model, skin());
       if (!painter) return std::unexpected(painter.error());
       painter_.emplace(std::move(*painter));
     }
@@ -614,7 +656,7 @@ class CubeNode final : public QSGRenderNode {
   std::function<void()> refused_;
   std::function<void(QString, std::uint32_t)> told_;
   Frame frame_;
-  std::shared_ptr<const Model> model_; /**< None for the cube. */
+  Body body_; /**< Nothing for the cube. */
   std::shared_ptr<const Environment> place_;
   std::optional<Made> made_;
   std::optional<Material> material_;
@@ -672,6 +714,10 @@ void CubeView::setNight(bool night) {
   emit nightChanged();
 }
 
+QStringList CubeView::allLooks() const {
+  return opened_.name.isEmpty() ? looks() : looks() << opened_.name;
+}
+
 QStringList CubeView::looks() {
   QStringList names;
   std::ranges::transform(kLooks, std::back_inserter(names),
@@ -680,17 +726,15 @@ QStringList CubeView::looks() {
 }
 
 void CubeView::setLook(int look) {
-  if (look == look_ || look < 0 ||
-      std::cmp_greater_equal(look, kLooks.size())) {
-    return;
-  }
+  if (look == look_ || look < 0 || look >= allLooks().size()) return;
   look_ = look;
   bring();
   emit lookChanged();
 }
 
 bool CubeView::shaped() const {
-  return lookAt(look_).kind != Look::Kind::kModel;
+  const Look::Kind kind = lookAt(look_).kind;
+  return kind == Look::Kind::kGlass || kind == Look::Kind::kSkin;
 }
 
 QStringList CubeView::shapes() { return shapeNames(); }
@@ -707,12 +751,15 @@ void CubeView::setShape(int shape) {
 
 void CubeView::bring() {
   const Look& look = lookAt(look_);
+  if (look.kind == Look::Kind::kFile) {
+    return show({.look = look_, .body = opened_.body});
+  }
   const bool model = look.kind == Look::Kind::kModel;
   const Shape shape =
       model ? Shape::kCube : kShapes.at(static_cast<std::size_t>(shape_));
   if (!model && shape == Shape::kCube) return show({.look = look_});
   if (!model && shown_.shape == shape) {
-    return show({.look = look_, .shape = shape, .model = shown_.model});
+    return show({.look = look_, .shape = shape, .body = shown_.body});
   }
   // What is there stays until this one is read or made.
   pool_.start([this, look = look_, asked = shape_, model, shape,
@@ -727,7 +774,7 @@ void CubeView::bring() {
           // Changed again meanwhile: that one is on its way.
           if (look != look_ || asked != shape_) return;
           if (!made) return refuse("the model can't be read");
-          show({.look = look, .shape = shape, .model = made});
+          show({.look = look, .shape = shape, .body = made});
         },
         Qt::QueuedConnection);
   });
@@ -735,11 +782,45 @@ void CubeView::bring() {
 
 void CubeView::show(Shown shown) {
   shown_ = std::move(shown);
-  // The model keeps its skin alive.
-  world_.setSolid(shown_.model ? std::shared_ptr<const Solid>(
-                                     shown_.model, &shown_.model->skin)
-                               : nullptr);
+  world_.setSolid(skinOf(shown_.body));
   update();
+}
+
+void CubeView::open(const QUrl& file) {
+  if (opening_) return;
+  opening_ = true;
+  notice_.clear();
+  emit openedChanged();
+  pool_.start([this, path = QQmlFile::urlToLocalFileOrQrc(file)] {
+    OpenedResult read = openFile(path);
+    QMetaObject::invokeMethod(
+        this, [this, read = std::move(read)] { opened(read); },
+        Qt::QueuedConnection);
+  });
+}
+
+void CubeView::opened(const OpenedResult& read) {
+  opening_ = false;
+  if (!read) {
+    notice_ = tr("It can't be opened: %1").arg(read.error());
+    emit openedChanged();
+    return;
+  }
+  opened_ = *read;
+  // All of them wouldn't fit on a phone.
+  constexpr qsizetype kSaid = 4;
+  if (const qsizetype lacks = opened_.lacks.size(); lacks > 0) {
+    notice_ = tr("Not shown:") + u'\n' +
+              opened_.lacks.first(std::min(lacks, kSaid)).join(u'\n');
+    if (lacks > kSaid) {
+      notice_ +=
+          u'\n' + tr("and %n more", nullptr, static_cast<int>(lacks - kSaid));
+    }
+  }
+  emit openedChanged();
+  look_ = static_cast<int>(kLooks.size());
+  bring();
+  emit lookChanged();
 }
 
 bool CubeView::settled() const {
@@ -822,11 +903,11 @@ QSGNode* CubeView::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
           });
         });
   }
-  Frame frame = frameOf(world_, *place_, size(), shown_.look,
-                        shown_.model.get(), *Quality::instance());
+  Frame frame = frameOf(world_, *place_, size(), shown_.look, shown_.body,
+                        *Quality::instance());
   frame.pixels = window()->effectiveDevicePixelRatio();
   frame.shape = shown_.shape;
-  node->set(frame, shown_.model, place_);
+  node->set(frame, shown_.body, place_);
   return node;
 }
 

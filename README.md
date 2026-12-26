@@ -5,6 +5,7 @@ Um cubo, uma esfera, um anel e outras formas, de vidro, de pedra ou de tijolo, o
 - **Um dedo** gira o cubo, e soltar no meio do gesto o deixa rodando.
 - **Dois dedos** aproximam e afastam.
 - **Os botões** trocam o lugar (dia ou noite), o que se olha (o vidro, um de dez materiais ou um de seis modelos) e a forma que veste o vidro ou o material: cubo, esfera, cilindro, cápsula, anel, pirâmide ou octaedro.
+- **A pasta** abre um arquivo seu: um `.owl3`, um `.blend` ou um `.zip` com um deles, como os do Poly Haven. O app diz o que não deu para mostrar. Num computador, também `owl3d <arquivo>`.
 - **Configurações:** o tema, as cores e o vidro; em Gráficos, as partículas, a resolução da sombra e da oclusão ambiente e o anti-aliasing; as informações do sistema e os créditos.
 
 ## Instalar

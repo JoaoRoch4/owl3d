@@ -2,6 +2,7 @@
 
 #include <owl/bake/bake.h>
 #include <owl/bake/gltf.h>
+#include <owl/bake/maker.h>
 #include <owl/bake/tree.h>
 #include <owl/external/qt/core/str.h>
 #include <owl/math/vec.h>
@@ -13,19 +14,21 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <QTest>
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <span>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 using owl::bake::Bytes;
-using owl::bake::distancesOf;
 using owl::bake::Gltf;
 using owl::bake::MeshResult;
 using owl::bake::Relief;
@@ -33,6 +36,7 @@ using owl::bake::Tree;
 using owl::bake::Triangle;
 using owl::math::vec2;
 using owl::math::vec3;
+using owl::model::distancesOf;
 
 namespace {
 
@@ -244,11 +248,42 @@ class TestAssets : public QObject {
 
   void theDistancesAreNegativeInside() {
     const owl::model::Solid solid(
-        distancesOf(Tree(box()), {1, 1, 1}, 0.1F, 0.3F, 0.5F));
+        distancesOf(Tree(box()), {1, 1, 1},
+                    {.cell = 0.1F, .margin = 0.3F, .furthest = 0.5F}));
     QVERIFY(std::abs(solid.outside({0, 1.2F, 0}) - 0.2F) < 0.02F);
     QVERIFY(std::abs(solid.outside({0, 0.8F, 0}) + 0.2F) < 0.02F);
     // None is over the furthest.
     QVERIFY(std::abs(solid.outside({0, 0, 0}) + 0.5F) < 0.02F);
+  }
+
+  // A whole .blend, with no Blender (tests/data/make_scene.py).
+  void aBlendIsMadeAScene() {
+    const QTemporaryDir folder;
+    QProcess python;
+    python.start("python3", {"-m", "zipfile", "-e", TEST_DATA "/scene.zip",
+                             folder.path()});
+    QVERIFY(python.waitForFinished());
+    const std::filesystem::path blend =
+        folder.filePath("scene.blend").toStdString();
+    const auto made = owl::bake::makeScene(blend, 16);
+    QVERIFY2(made, made ? "" : made.error().message.c_str());
+    QCOMPARE(made->scene.things.size(), 3U);
+    QCOMPARE(made->lacks, std::vector<std::string>{"words: text"});
+    // Its pictures are KTX2 files now, and what lands on it is worked out.
+    QCOMPARE(made->scene.textures.size(), 2U);
+    for (const auto& texture : made->scene.textures) {
+      QCOMPARE(texture.width, 0U);
+      QCOMPARE(texture.bytes[1], std::byte{'K'});
+    }
+    QVERIFY(made->scene.solid.has_value());
+    const auto file = made->scene.bytes();
+    const auto back = owl::model::Scene::read(file);
+    QVERIFY(back && back->bytes() == file);
+    // Its size is known before any of that.
+    const auto outline = owl::bake::outlineOf(blend);
+    QVERIFY(outline && outline->scene.triangles() == 542);
+    // No picture of its heights: it is no material of Poly Haven's.
+    QVERIFY(!owl::bake::makeMaterial(blend, 0.01F));
   }
 
   void aCrackSeesLessOfThePlace() {

@@ -103,6 +103,14 @@
         <translation>Forma</translation>
     </message>
     <message>
+        <source>Open a file</source>
+        <translation>Abrir um arquivo</translation>
+    </message>
+    <message>
+        <source>A .owl3, a .blend, or a .zip with one</source>
+        <translation>Um .owl3, um .blend ou um .zip com um deles</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation>Configurações</translation>
     </message>
@@ -262,6 +270,21 @@
         <source>Fuel barrel</source>
         <translation>Barril</translation>
     </message>
+    <message>
+        <source>It can&apos;t be opened: %1</source>
+        <translation>Não dá para abrir: %1</translation>
+    </message>
+    <message>
+        <source>Not shown:</source>
+        <translation>Não deu para mostrar:</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>e mais %n</numerusform>
+            <numerusform>e mais %n</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>owl3d::Quality</name>
@@ -272,6 +295,61 @@
     <message>
         <source>Automatic</source>
         <translation>Automática</translation>
+    </message>
+</context>
+<context>
+    <name>owl3d::SceneFile</name>
+    <message>
+        <source>modifier %1</source>
+        <translation>modificador %1</translation>
+    </message>
+    <message>
+        <source>the app can&apos;t read this kind of picture</source>
+        <translation>o app não lê esse tipo de imagem</translation>
+    </message>
+    <message>
+        <source>not in the file</source>
+        <translation>não está no arquivo</translation>
+    </message>
+    <message>
+        <source>text</source>
+        <translation>texto</translation>
+    </message>
+    <message>
+        <source>curve</source>
+        <translation>curva</translation>
+    </message>
+    <message>
+        <source>surface</source>
+        <translation>superfície</translation>
+    </message>
+    <message>
+        <source>volume</source>
+        <translation>volume</translation>
+    </message>
+    <message>
+        <source>in another file</source>
+        <translation>está em outro arquivo</translation>
+    </message>
+    <message>
+        <source>a light that is no sun</source>
+        <translation>uma luz que não é o sol</translation>
+    </message>
+    <message>
+        <source>It is empty</source>
+        <translation>está vazio</translation>
+    </message>
+    <message>
+        <source>There is no .owl3 nor .blend in it</source>
+        <translation>não há nenhum .owl3 nem .blend dentro</translation>
+    </message>
+    <message>
+        <source>It is too large</source>
+        <translation>é grande demais</translation>
+    </message>
+    <message>
+        <source>It is a broken .zip</source>
+        <translation>o .zip está estragado</translation>
     </message>
 </context>
 <context>

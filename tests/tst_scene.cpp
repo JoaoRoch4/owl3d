@@ -266,6 +266,46 @@ class TestScene : public QObject {
     QVERIFY(cube_->drawn());
   }
 
+  // The user's own file, as the dialog gives it: it is the last of the looks,
+  // it says what isn't there until a touch, and it is there to come back to.
+  void aFileIsOpenedAndLookedAt() {
+    Quality::instance()->setParticles(false);
+    const QImage before = picture({});
+    tap("openFile");
+    QObject* files = window_->findChild<QObject*>("files");
+    QVERIFY(files != nullptr);
+    QTRY_VERIFY(files->property("visible").toBool());
+    QMetaObject::invokeMethod(files, "close");
+    QTRY_VERIFY(!files->property("visible").toBool());
+    const int mine = static_cast<int>(CubeView::looks().size());
+    cube_->open(QUrl::fromLocalFile(TEST_DATA "/scene.zip"));
+    QVERIFY(cube_->opening());
+    QTRY_COMPARE(cube_->look(), mine);
+    QVERIFY(!cube_->opening());
+    QCOMPARE(cube_->allLooks().last(), "scene");
+    QVERIFY(!cube_->shaped());
+    QTest::qWait(400);
+    auto* notice = find(window_->contentItem(), QLatin1StringView("notice"));
+    QVERIFY(notice != nullptr && notice->isVisible());
+    QVERIFY(cube_->notice().contains("words"));
+    const QImage scene = picture("scene");
+    QVERIFY(difference(before, scene) > 0.05);
+    QTest::mouseClick(window_, Qt::LeftButton, {}, {180, 600});
+    QTRY_VERIFY(!notice->isVisible());
+    // Another, and back to it by the menu.
+    choose(1);
+    QTest::qWait(300);
+    QVERIFY(difference(scene, picture({})) > 0.05);
+    choose(mine);
+    QTest::qWait(300);
+    QVERIFY(cube_->settled());
+    // One that isn't a scene changes nothing but what it says.
+    cube_->open(QUrl::fromLocalFile(TEST_DATA "/make_scene.py"));
+    QTRY_VERIFY(!cube_->opening());
+    QCOMPARE(cube_->look(), mine);
+    QVERIFY(!cube_->notice().isEmpty());
+  }
+
   // With fewer of the pixels, everything is where it was, only less sharp.
   void fewerPixelsAreTheSamePicture_data() {
     QTest::addColumn<int>("look");
