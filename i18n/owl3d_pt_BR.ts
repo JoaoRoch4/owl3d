@@ -107,10 +107,6 @@
         <translation>Abrir um arquivo</translation>
     </message>
     <message>
-        <source>A .owl3, a .blend, or a .zip with one</source>
-        <translation>Um .owl3, um .blend ou um .zip com um deles</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Configurações</translation>
     </message>
@@ -284,6 +280,13 @@
             <numerusform>e mais %n</numerusform>
             <numerusform>e mais %n</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>owl3d::FilePicker</name>
+    <message>
+        <source>A .owl3, a .blend, or a .zip with one</source>
+        <translation>Um .owl3, um .blend ou um .zip com um deles</translation>
     </message>
 </context>
 <context>

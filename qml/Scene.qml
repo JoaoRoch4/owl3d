@@ -4,7 +4,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Material
-import QtQuick.Dialogs
 import Owl.Controls
 import Owl.Style
 
@@ -216,18 +215,14 @@ BackScope {
             tint: "white"
             enabled: !cube.opening
             Accessible.name: qsTr("Open a file")
-            onClicked: files.open()
+            onClicked: files.ask()
         }
     }
 
-    // Android's own, on the phone. It shows every file: it wouldn't know
-    // which of them are .owl3 or .blend.
-    FileDialog {
+    FilePicker {
         id: files
 
-        objectName: "files"
-        title: qsTr("A .owl3, a .blend, or a .zip with one")
-        onAccepted: cube.open(selectedFile)
+        onPicked: function(file: url) { cube.open(file) }
     }
 
     BusyIndicator {

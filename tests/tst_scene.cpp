@@ -272,8 +272,8 @@ class TestScene : public QObject {
     Quality::instance()->setParticles(false);
     const QImage before = picture({});
     tap("openFile");
-    QObject* files = window_->findChild<QObject*>("files");
-    QVERIFY(files != nullptr);
+    QObject* files = nullptr;
+    QTRY_VERIFY((files = window_->findChild<QObject*>("files")) != nullptr);
     QTRY_VERIFY(files->property("visible").toBool());
     QMetaObject::invokeMethod(files, "close");
     QTRY_VERIFY(!files->property("visible").toBool());

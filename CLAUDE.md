@@ -16,6 +16,7 @@ Fale português com o usuário. Código e comentários em inglês; commits em po
 - **O app abre arquivos do usuário** (0.2.0; 2026-12-26: "já faz o app e a STL entender o que é um arquivo .blend"): o `src/scenefile.h` lê um `.owl3` (modelo ou cena), um `.blend` ou um `.zip` com um deles, fora da thread da tela, e o `ModelPainter` desenha a cena inteira. O que falta é dito na tela, nunca some calado.
   - **O caminho bom é o `.owl3`**, feito no computador (`owl-assets scene`): texturas em ASTC e a superfície do confete já calculada. Um `.blend` aberto direto leva as imagens cruas, no máximo 128 MB todas juntas.
   - O app não lê EXR: num `.zip` do Poly Haven, a normal e a aspereza ficam de fora, com aviso.
+  - **Nenhum `.qml` daqui importa o `QtQuick.Dialogs`:** ele põe 14 MB no APK (quatro estilos de controles). O `src/filepicker.h` pede o arquivo ao próprio Android, e no computador cria a janela do Qt em tempo de execução.
   - O zip é o `src/ziparchive.h`, nosso: o `QZipReader` do Qt não abre zip64, e os do Poly Haven são.
 - **Todo commit que muda o app sobe o patch do `VERSION`**: dele saem o `versionName` e o `versionCode`.
 - Texto novo: `qsTr` em inglês e a tradução em `i18n/owl3d_pt_BR.ts`.

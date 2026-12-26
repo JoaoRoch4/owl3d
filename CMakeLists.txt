@@ -20,7 +20,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Every one owl-stl's modules link too: found here, all of the build sees them.
 find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2
-    QuickDialogs2 Svg ShaderTools LinguistTools)
+    Svg ShaderTools LinguistTools)
+if(ANDROID)
+    find_package(Qt6 REQUIRED COMPONENTS CorePrivate)  # filepicker.cpp
+endif()
 find_package(ZLIB REQUIRED)  # The system's: Android has one too.
 qt_standard_project_setup(REQUIRES 6.12)
 
@@ -44,6 +47,7 @@ qt_add_qml_module(owl3d_scene
         src/model.h src/drawparts.cpp src/drawparts.h
         src/modelpainter.cpp src/modelpainter.h
         src/scenefile.cpp src/scenefile.h src/ziparchive.cpp src/ziparchive.h
+        src/filepicker.cpp src/filepicker.h
         src/apptabs.cpp src/apptabs.h src/appinfo.cpp src/appinfo.h
         src/keptlooks.cpp src/keptlooks.h src/quality.cpp src/quality.h
     DEPENDENCIES TARGET owl-qt-controls TARGET owl-qt-style)
@@ -52,7 +56,7 @@ target_link_libraries(owl3d_scene
     PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick owl::gl owl::pbr-gl owl::model owl::owl
         owl::qt-controls owl::qt-style
     # The .zip a .blend comes in.
-    PRIVATE ZLIB::ZLIB)
+    PRIVATE ZLIB::ZLIB $<$<PLATFORM_ID:Android>:Qt6::CorePrivate>)
 target_compile_options(owl3d_scene PRIVATE -Wall -Wextra)
 
 file(GLOB shaders CONFIGURE_DEPENDS shaders/*.gles shaders/*.glsl)

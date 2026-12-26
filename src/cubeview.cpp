@@ -791,7 +791,11 @@ void CubeView::open(const QUrl& file) {
   opening_ = true;
   notice_.clear();
   emit openedChanged();
-  pool_.start([this, path = QQmlFile::urlToLocalFileOrQrc(file)] {
+  // Android's address of a document is a path to QFile as it is, code and all.
+  const QString where = file.scheme() == u"content"
+                            ? file.toString(QUrl::FullyEncoded)
+                            : QQmlFile::urlToLocalFileOrQrc(file);
+  pool_.start([this, path = where] {
     OpenedResult read = openFile(path);
     QMetaObject::invokeMethod(
         this, [this, read = std::move(read)] { opened(read); },
