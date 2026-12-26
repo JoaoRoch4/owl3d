@@ -29,6 +29,8 @@ BackScope {
 
         property list<string> names
         property int current: 0
+        // What Android's bar covers at the bottom of the window.
+        property real covered: 0
 
         signal picked(int index)
 
@@ -41,6 +43,8 @@ BackScope {
 
             objectName: button.objectName + "-menu"
             y: button.height + 4
+            // Longer than the window, it scrolls: down to its last name.
+            bottomMargin: 8 + button.covered
             // No blur behind it: the cube would be drawn twice.
             background: GlassSurface {
                 implicitWidth: 220
@@ -187,6 +191,7 @@ BackScope {
             Accessible.name: qsTr("What to look at")
             names: cube.looks
             current: cube.look
+            covered: root.SafeArea.margins.bottom
             onPicked: (index) => cube.look = index
         }
 
@@ -198,6 +203,7 @@ BackScope {
             Accessible.name: qsTr("Shape")
             names: cube.shapes
             current: cube.shape
+            covered: root.SafeArea.margins.bottom
             onPicked: (index) => cube.shape = index
         }
     }

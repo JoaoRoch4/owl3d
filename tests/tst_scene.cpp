@@ -485,6 +485,11 @@ class TestScene : public QObject {
         window_->findChild<QObject*>(QString::fromLatin1(button) + "-menu");
     QVERIFY(menu != nullptr);
     QTRY_VERIFY(menu->property("opened").toBool());
+    // One further down than the window goes: scrolled to.
+    auto* const list = menu->property("contentItem").value<QObject*>();
+    constexpr int kContain = 4;
+    QVERIFY(QMetaObject::invokeMethod(list, "positionViewAtIndex",
+                                      Q_ARG(int, which), Q_ARG(int, kContain)));
     tap(name.constData());
     QTRY_VERIFY(!menu->property("visible").toBool());
     QTRY_VERIFY(cube_->settled());
