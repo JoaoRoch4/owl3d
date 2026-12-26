@@ -46,7 +46,9 @@ struct World {
   std::array<Vec4, 9> wall;
   std::array<Piece, CubeWorld::kPieces> pieces;
   Mat4 sun_from_world; /**< The sun's view: -1 to 1, its depth 0 to 1. */
-  Vec4 skin;           /**< x: times its picture's color; y: a wall's relief. */
+  /** x: times its picture's color; y: a wall's relief; z: 0 for no shadows;
+   * w: the ambient occlusion's side (Quality). */
+  Vec4 skin;
 };
 static_assert(sizeof(World) == 448 + (48 * CubeWorld::kPieces) + 80);
 /** The least an OpenGL ES 3 driver holds in a block. */

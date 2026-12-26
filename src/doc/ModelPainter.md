@@ -18,9 +18,9 @@ A cube needs no depth buffer, because `CubeWorld::order()` says what goes before
 
 Compiles the programs, uploads the mesh and the material. `pictures` is the material's name, as `materialOf()` takes it. The model isn't kept.
 
-#### owl::gl::Result\<void\> draw(const World& world, const owl::gl::Buffer& block, const owl::gl::Texture& place, std::uint32_t width, std::uint32_t height)
+#### owl::gl::Result\<void\> draw(const World& world, const owl::gl::Buffer& block, const owl::gl::Texture& place, std::uint32_t width, std::uint32_t height, const Detail& detail)
 
-Draws one frame into a picture of its own, `width` x `height` pixels, made again when the size changes. `block` is the uniform buffer that holds `world`, for the confetti's shaders. `place` is the place's light, a level for each roughness.
+Draws one frame into a picture of its own, `width` x `height` pixels, made again when the size changes. `block` is the uniform buffer that holds `world`, for the confetti's shaders. `place` is the place's light, a level for each roughness. `detail` comes from `Quality`: the side of the sun's picture (0: no shadows; halved until the GPU has room for it), the samples a pixel and how much of the confetti to draw. A change of any makes the pictures again.
 
 #### owl::gl::Result\<void\> lay(const owl::gl::Buffer& block, std::uint32_t width, std::uint32_t height) const
 

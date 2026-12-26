@@ -7,6 +7,8 @@
 #include <QSettings>
 #include <QString>
 
+#include "quality.h"
+
 namespace owl3d {
 
 using owl::external::qt::style::StyleSettings;
@@ -17,6 +19,10 @@ constexpr auto kTheme = "looks/theme";
 constexpr auto kGlass = "looks/glass";
 constexpr auto kLight = "looks/glassLight";
 constexpr auto kTransparency = "looks/glassTransparency";
+constexpr auto kParticles = "quality/particles";
+constexpr auto kShadows = "quality/shadowSide";
+constexpr auto kOcclusion = "quality/occlusionSide";
+constexpr auto kSamples = "quality/samples";
 
 }  // namespace
 
@@ -30,6 +36,14 @@ KeptLooks::KeptLooks(QObject* parent) : QObject(parent) {
   looks->setGlassTransparency(
       kept.value(kTransparency, looks->glassTransparency()).toDouble());
   connect(looks, &StyleSettings::changed, this, &KeptLooks::save);
+
+  Quality* quality = Quality::instance();
+  quality->setParticles(kept.value(kParticles, quality->particles()).toBool());
+  quality->setShadowSide(kept.value(kShadows, quality->shadowSide()).toUInt());
+  quality->setOcclusionSide(
+      kept.value(kOcclusion, quality->occlusionSide()).toUInt());
+  quality->setSamples(kept.value(kSamples, quality->samples()).toUInt());
+  connect(quality, &Quality::changed, this, &KeptLooks::saveQuality);
 }
 
 void KeptLooks::save() {
@@ -43,6 +57,19 @@ void KeptLooks::save() {
     kept.setValue(kLight, light);
     kept.setValue(kTransparency, transparency);
   });
+}
+
+void KeptLooks::saveQuality() {
+  const Quality* quality = Quality::instance();
+  writer_.post(
+      [particles = quality->particles(), shadows = quality->shadowSide(),
+       occlusion = quality->occlusionSide(), samples = quality->samples()] {
+        QSettings kept;
+        kept.setValue(kParticles, particles);
+        kept.setValue(kShadows, shadows);
+        kept.setValue(kOcclusion, occlusion);
+        kept.setValue(kSamples, samples);
+      });
 }
 
 }  // namespace owl3d

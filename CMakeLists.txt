@@ -42,7 +42,7 @@ qt_add_qml_module(owl3d_scene
         src/model.cpp src/model.h src/drawparts.cpp src/drawparts.h
         src/modelpainter.cpp src/modelpainter.h
         src/apptabs.cpp src/apptabs.h src/appinfo.cpp src/appinfo.h
-        src/keptlooks.cpp src/keptlooks.h
+        src/keptlooks.cpp src/keptlooks.h src/quality.cpp src/quality.h
     DEPENDENCIES TARGET owl-qt-controls TARGET owl-qt-style)
 target_include_directories(owl3d_scene PUBLIC src)
 target_link_libraries(owl3d_scene

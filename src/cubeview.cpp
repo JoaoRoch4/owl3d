@@ -37,6 +37,7 @@
 #include "environment.h"
 #include "model.h"
 #include "modelpainter.h"
+#include "quality.h"
 
 namespace owl3d {
 
@@ -180,10 +181,11 @@ struct Frame {
   std::uint32_t behind = 0;
   int look = 0;
   qreal pixels = 1; /**< Of the screen, a dp. */
+  ModelPainter::Detail detail{};
 };
 
 [[nodiscard]] Frame frameOf(const CubeWorld& world, const Environment& place,
-                            QSizeF size, int which) {
+                            QSizeF size, int which, const Quality& quality) {
   const Look& look = lookAt(which);
   const bool glass = look.shape == Look::Shape::kGlass;
   QMatrix4x4 world_from_cube;
@@ -201,13 +203,19 @@ struct Frame {
                 .wall = {},
                 .pieces = {},
                 .sun_from_world = ModelPainter::sunFromWorld(place.to_sun),
-                .skin = {look.paler, look.relief, 0, 0}},
+                .skin = {look.paler, look.relief,
+                         quality.shadowSide() > 0 ? 1.0F : 0.0F,
+                         static_cast<float>(quality.occlusionSide())}},
       .view_from_world = world.clipFromWorld(),
       .look = which};
   std::ranges::transform(place.wall, frame.world.wall.begin(),
                          [](QVector3D term) { return vec4(term, 0); });
   const CubeWorld::Order order = world.order();
-  frame.behind = static_cast<std::uint32_t>(order.behind);
+  const bool particles = quality.particles();
+  frame.behind = particles ? static_cast<std::uint32_t>(order.behind) : 0;
+  frame.detail = {.sun_side = quality.shadowSide(),
+                  .samples = quality.samples(),
+                  .pieces = particles ? std::uint32_t{CubeWorld::kPieces} : 0U};
   std::ranges::transform(
       order.pieces, frame.world.pieces.begin(),
       [&](std::uint16_t which) -> World::Piece {
@@ -227,8 +235,10 @@ struct Frame {
  */
 class CubeNode final : public QSGRenderNode {
  public:
-  /** refused: it can't be drawn here; told: the driver's name. */
-  CubeNode(std::function<void()> refused, std::function<void(QString)> told)
+  /** refused: it can't be drawn here; told: the driver's name, and the most
+   * samples a pixel it has. */
+  CubeNode(std::function<void()> refused,
+           std::function<void(QString, std::uint32_t)> told)
       : refused_(std::move(refused)), told_(std::move(told)) {}
   ~CubeNode() override { releaseResources(); }
   CubeNode(const CubeNode&) = delete;
@@ -352,7 +362,8 @@ class CubeNode final : public QSGRenderNode {
       auto made = make();
       if (!made) return std::unexpected(made.error());
       made_.emplace(std::move(*made));
-      told_(words(GL_RENDERER) + QStringLiteral("\n") + words(GL_VERSION));
+      told_(words(GL_RENDERER) + QStringLiteral("\n") + words(GL_VERSION),
+            owl::pbr::most_samples<kApi>({}));
     }
     if (const auto worn = wear(); !worn) return worn;
     if (!place_map_ || stale_) {
@@ -383,9 +394,9 @@ class CubeNode final : public QSGRenderNode {
       if (!drawn) return std::unexpected(drawn.error());
     }
     if (shape == Look::Shape::kModel) {
-      const auto drawn = painter_->draw(frame_.world, made_->world, *place_map_,
-                                        pixels(frame_.size.width()),
-                                        pixels(frame_.size.height()));
+      const auto drawn = painter_->draw(
+          frame_.world, made_->world, *place_map_, pixels(frame_.size.width()),
+          pixels(frame_.size.height()), frame_.detail);
       if (!drawn) return std::unexpected(drawn.error());
     }
     // The clip of an ancestor comes as a scissor; nothing here uses the rest.
@@ -408,7 +419,13 @@ class CubeNode final : public QSGRenderNode {
                      .unused = {}})
           .draw(kQuadVertices, count);
     };
-    constexpr std::uint32_t kAll = CubeWorld::kPieces;
+    const std::uint32_t all = frame_.detail.pieces;
+    const auto shadows = [&] {
+      if (all == 0 || frame_.detail.sun_side == 0) {
+        return owl::gl::Result<void>();
+      }
+      return with(made_->shadow).draw(kQuadVertices, all);
+    };
     if (shape == Look::Shape::kModel) {
       return with(made_->ground)
           .bind("place_map", *place_map_)
@@ -437,8 +454,8 @@ class CubeNode final : public QSGRenderNode {
               .bind("place_map", *place_map_)
               .draw(kCubeVertices);
         })
-        .and_then([&] { return with(made_->shadow).draw(kQuadVertices, kAll); })
-        .and_then([&] { return pieces(frame_.behind, kAll - frame_.behind); });
+        .and_then(shadows)
+        .and_then([&] { return pieces(frame_.behind, all - frame_.behind); });
   }
 
   /** The look's own pictures and shapes on the GPU, the one before's gone. */
@@ -490,7 +507,7 @@ class CubeNode final : public QSGRenderNode {
   }
 
   std::function<void()> refused_;
-  std::function<void(QString)> told_;
+  std::function<void(QString, std::uint32_t)> told_;
   Frame frame_;
   std::shared_ptr<const Model> model_;
   std::shared_ptr<const Environment> place_;
@@ -513,6 +530,7 @@ CubeView::CubeView(QQuickItem* parent)
       world_(QRandomGenerator::global()->generate()),
       night_(darkAt(QTime::currentTime().hour())) {
   setFlag(ItemHasContents);
+  connect(Quality::instance(), &Quality::changed, this, &QQuickItem::update);
   goThere();
   pool_.start([this] {
     const std::shared_ptr<const Model> model =
@@ -652,14 +670,15 @@ QSGNode* CubeView::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
             view->findOut();
           });
         },
-        [here](const QString& driver) {
-          here([driver](CubeView* view) {
+        [here](const QString& driver, std::uint32_t most_samples) {
+          here([driver, most_samples](CubeView* view) {
+            Quality::instance()->setMostSamples(most_samples);
             view->driver_ = driver;
             emit view->driverChanged();
           });
         });
   }
-  Frame frame = frameOf(world_, *place_, size(), look_);
+  Frame frame = frameOf(world_, *place_, size(), look_, *Quality::instance());
   frame.pixels = window()->effectiveDevicePixelRatio();
   node->set(frame, model_, place_);
   return node;
