@@ -31,12 +31,35 @@
       "displayName": "The APK that installs as it is, beside the other (com.rocha.owl3d.debug)",
       "inherits": "android",
       "cacheVariables": { "OWL3D_TEST_KEY": "ON" }
+    },
+    {
+      "name": "android-max",
+      "displayName": "The APK, as fast as the compiler makes it (the user, 2026-12-26: \"Compila o maxx apk\")",
+      "description": "The OwlView's android-maxxxl: speed only, size no concern. ThinLTO, with the linker's part at -O3 too, and -O3 tuned for the phone's Cortex-A73 cores; the instructions stay any arm64's.",
+      "inherits": "android",
+      "cacheVariables": {
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
+        "CMAKE_POLICY_DEFAULT_CMP0069": "NEW",
+        "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73 -fno-plt",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73 -fno-plt -fvisibility-inlines-hidden",
+        "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build/${presetName}/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=1g:prune_after=336h",
+        "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build/${presetName}/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=1g:prune_after=336h",
+        "CMAKE_MODULE_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build/${presetName}/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=1g:prune_after=336h"
+      }
+    },
+    {
+      "name": "android-test-max",
+      "displayName": "android-max beside the other (com.rocha.owl3d.debug)",
+      "inherits": "android-max",
+      "cacheVariables": { "OWL3D_TEST_KEY": "ON" }
     }
   ],
   "buildPresets": [
     { "name": "desktop", "configurePreset": "desktop" },
     { "name": "android", "configurePreset": "android", "targets": ["apk"] },
-    { "name": "android-test", "configurePreset": "android-test", "targets": ["apk"] }
+    { "name": "android-test", "configurePreset": "android-test", "targets": ["apk"] },
+    { "name": "android-max", "configurePreset": "android-max", "targets": ["apk"] },
+    { "name": "android-test-max", "configurePreset": "android-test-max", "targets": ["apk"] }
   ],
   "testPresets": [
     { "name": "desktop", "configurePreset": "desktop", "output": { "outputOnFailure": true } }

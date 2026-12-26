@@ -11,6 +11,9 @@ on:
       apk_run:
         description: Only the emulator, with the test APK of this run (its number)
         type: string
+      apk_name:
+        description: Which of that run's (owl3d-android-test, owl3d-android-test-max)
+        type: string
       qt_log:
         description: Qt's logging rules in the emulator, e.g. qt.qpa.*=true
         type: string
@@ -122,7 +125,7 @@ jobs:
 
       - uses: actions/download-artifact@v7
         with:
-          name: owl3d-android-test
+          name: ${{ inputs.apk_name || 'owl3d-android-test' }}
           path: apk
           run-id: ${{ inputs.apk_run || github.run_id }}
           github-token: ${{ github.token }}

@@ -156,6 +156,31 @@ class BuildApk(unittest.TestCase):
         self.assertIn("debug.keystore", self.calls("apksigner sign")[0])
         self.assertOrder(["cmake --build --preset android-test", "am start -n com.rocha.owl3d.debug/"])
 
+    def test_the_fastest_is_the_same_app_with_the_same_key(self) -> None:
+        self.key("release")
+        code, said = self.run_it("-x")
+        self.assertEqual(code, 0, said)
+        self.assertOrder(["cmake --preset android-max", "cmake --build --preset android-max",
+                          "am start -n com.rocha.owl3d/"])
+        self.assertIn("release.keystore", self.calls("apksigner sign")[0])
+        self.assertTrue((self.root / "apk/owl3d-1.2.3-max.apk").is_file())
+
+    def test_the_fastest_waits_for_the_release_key_too(self) -> None:
+        self.key("debug")
+        self.answer({"apksigner verify": [[1, "DOES NOT VERIFY"]]})
+        code, said = self.run_it("-xn")
+        self.assertEqual(code, 0, said)
+        self.assertTrue((self.root / "apk/owl3d-1.2.3-max-unsigned.apk").is_file())
+        self.assertEqual(self.calls("apksigner sign"), [])
+
+    def test_the_fastest_test_one_is_the_test_one(self) -> None:
+        self.key("debug")
+        self.answer({"dump badging": [[0, BADGING.format(package="com.rocha.owl3d.debug")]]})
+        code, said = self.run_it("-Dxn")
+        self.assertEqual(code, 0, said)
+        self.assertOrder(["cmake --build --preset android-test-max", "apksigner sign"])
+        self.assertTrue((self.root / "apk/owl3d-1.2.3-test-max.apk").is_file())
+
     def test_the_wrong_app_is_not_signed(self) -> None:
         self.key("release")
         self.answer({"dump badging": [[0, BADGING.format(package="com.other")]]})
@@ -257,6 +282,21 @@ class BuildApk(unittest.TestCase):
         self.assertIn("-f ref=main -f inputs[variant]=release", self.calls("dispatches")[0])
         self.assertEqual(self.calls("cmake"), [])
         self.assertOrder(["build-apk.yml/dispatches", "artifacts/7/zip", "apksigner sign", " install "])
+
+    def test_the_fastest_is_asked_for_though_a_push_is_building(self) -> None:
+        self.key("release")
+        push = {"id": 4, "name": "Build", "event": "push", "html_url": "the-push",
+                "conclusion": None, "status": "in_progress"}
+        mine = {"id": 5, "name": "Build APK", "event": "workflow_dispatch", "html_url": "the-run",
+                "conclusion": "success", "status": "completed"}
+        self.cloud([[0, json.dumps({"workflow_runs": [push]})],
+                    [0, json.dumps({"workflow_runs": [push, mine]})]])
+        made = {"name": "owl3d-android-max", "id": 7, "expired": False}
+        self.answer({"runs/5/artifacts": [[0, json.dumps({"artifacts": [made]})]]})
+        code, said = self.run_it("-xg")
+        self.assertEqual(code, 0, said)
+        self.assertIn("inputs[variant]=release-max", self.calls("dispatches")[0])
+        self.assertTrue((self.root / "apk/owl3d-1.2.3-max.apk").is_file())
 
     def test_a_red_build_in_the_cloud_ends_the_wait(self) -> None:
         red = {"id": 5, "name": "Build APK", "event": "workflow_dispatch", "html_url": "the-run",

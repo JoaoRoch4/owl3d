@@ -7,15 +7,17 @@
 #
 # owl3d-android: unsigned, for the owner's release key, which stays with them.
 # owl3d-android-test: signed with this runner's debug key, installs as it is.
+# owl3d-android-max and -test-max: the same two at their fastest (-x), slower to
+# build, so only when asked for.
 name: Build APK
 
 on:
   workflow_dispatch:
     inputs:
       variant:
-        description: Which one (release, com.rocha.owl3d; debug, com.rocha.owl3d.debug)
+        description: Which one (release, com.rocha.owl3d; debug, com.rocha.owl3d.debug; -max, at its fastest)
         type: choice
-        options: [both, release, debug]
+        options: [both, release, debug, release-max, debug-max]
         default: both
   workflow_call:
 
@@ -36,7 +38,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: ${{ fromJSON(inputs.variant == 'release' && '["android"]' || inputs.variant == 'debug' && '["android-test"]' || '["android", "android-test"]') }}
+        # A push builds the first two: the fastest ones are asked for.
+        preset: >-
+          ${{ fromJSON('{
+            "both": ["android", "android-test"],
+            "release": ["android"], "debug": ["android-test"],
+            "release-max": ["android-max"], "debug-max": ["android-test-max"]
+          }')[inputs.variant || 'both'] }}
     name: apk (${{ matrix.preset }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -96,7 +104,9 @@ jobs:
       - name: ./buildApk.py
         run: |
           ./buildApk.py --list
-          ./buildApk.py --no-install ${{ matrix.preset == 'android-test' && '--debug' || '' }}
+          ./buildApk.py --no-install \
+            ${{ startsWith(matrix.preset, 'android-test') && '--debug' || '' }} \
+            ${{ endsWith(matrix.preset, '-max') && '--max' || '' }}
           ls -la apk
 
       - uses: actions/upload-artifact@v7

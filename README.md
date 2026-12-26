@@ -19,6 +19,7 @@ No celular, a partir do Termux ou do container Fedora:
 | Opção | O que faz |
 |---|---|
 | `-D` | O app de teste, `com.rocha.owl3d.debug`, ao lado do outro |
+| `-x` | O app na velocidade máxima (ThinLTO e `-O3`, ajustado para o Cortex-A73): demora mais para compilar |
 | `-g` | Usa o APK que a nuvem fez deste commit, ou pede um e espera |
 | `-n` | Só o APK, em `apk/`, sem instalar |
 | `-c` | Recomeça a pasta de build |
@@ -26,7 +27,7 @@ No celular, a partir do Termux ou do container Fedora:
 | `-j N` | Quantos compiladores ao mesmo tempo (3 no celular) |
 | `-l` | Mostra o que a máquina tem e o que falta |
 
-As letras se juntam: `./buildApk.py -Dg`. Ele assina com `~/.android/release.keystore` (a senha em `release.pass`, ao lado); sem essa chave, o APK sai como `-unsigned`. Nunca desinstala nada: se o app instalado tem outra chave, ele avisa e para. O log de cada execução fica em `logs/`.
+As letras se juntam: `./buildApk.py -xg` é o mais rápido, feito pela nuvem. Ele assina com `~/.android/release.keystore` (a senha em `release.pass`, ao lado); sem essa chave, o APK sai como `-unsigned`. Nunca desinstala nada: se o app instalado tem outra chave, ele avisa e para. O log de cada execução fica em `logs/`.
 
 **Só pelo GitHub:** [Actions → Build APK](https://github.com/JoaoRoch4/owl3d/actions/workflows/build-apk.yml) → *Run workflow*. O APK sai em *Artifacts*:
 
@@ -34,6 +35,7 @@ As letras se juntam: `./buildApk.py -Dg`. Ele assina com `~/.android/release.key
 |---|---|
 | `owl3d-android-test` | Assinado com a chave de debug do runner: instala direto. Essa chave muda a cada execução, então o `-Dg` assina de novo com a sua. |
 | `owl3d-android` | Sem assinatura: a chave de release não sai do seu celular. |
+| `owl3d-android-max`, `owl3d-android-test-max` | Os mesmos dois na velocidade máxima, só quando pedidos (`release-max`, `debug-max`). |
 
 ## Compilar
 
@@ -62,7 +64,7 @@ O `.github/qt-download.py` baixa o Qt sem conta: `.github/qt-download.py 6.12.1 
 | `src/modelpainter` | O modelo, com as sombras: as classes da `owl::pbr` (que desenham também em Vulkan e em OpenGL) e o confete no meio. |
 | `src/quality` | O que se escolhe em Configurações → Gráficos; o `src/keptlooks` guarda. |
 | `src/shape` | As formas além do cubo, cada uma por uma função: a malha, as texturas nela e onde o confete pousa. |
-| `src/model`, `src/solid` | O arquivo do modelo, e a superfície onde o confete pousa. |
+| `src/model.h` | Os nomes daqui para o `Model` e o `Solid` da owl-stl: o arquivo do modelo, e a superfície onde o confete pousa. |
 | `src/doc/` | A referência das classes do modelo. |
 | `shaders/` | O GLSL ES 3.10. O vidro segue o raio de cada pixel por até 3 paredes da forma; os materiais têm relevo de verdade, com sombra. Os `skins.*` saem de `shaders/slang/`. |
 | `qml/` | A tela, as configurações e os créditos, com as janelas e os controles do `Owl.Controls`. |

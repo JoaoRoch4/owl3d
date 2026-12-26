@@ -8,9 +8,10 @@ so the two never build in different ways.
 
   ./buildApk.py              the app: build, sign, install, open
   ./buildApk.py -D           the test one beside it (com.rocha.owl3d.debug)
+  ./buildApk.py -x           the app at its fastest; slower to build
   ./buildApk.py -g           the same, but the cloud builds it
   ./buildApk.py -n           only the APK, into apk/
-  ./buildApk.py -Dc          letters combine: the test one, from nothing
+  ./buildApk.py -xg          letters combine: the fastest one, by the cloud
   ./buildApk.py -l           what this machine has, and what is missing
 
 On the phone it runs in native Termux: called from the Fedora container, it
@@ -39,7 +40,7 @@ import tempfile
 import time
 import zipfile
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import NoReturn, TextIO, cast
 
@@ -64,7 +65,7 @@ POLL = 15
 
 @dataclass(frozen=True)
 class Variant:
-    """One of the two APKs: a CMake preset, and a package of its own."""
+    """One of the APKs: a CMake preset, a package and the key it is signed with."""
 
     preset: str
     package: str
@@ -73,6 +74,18 @@ class Variant:
     alias: str
     choice: str
     """Its name in build-apk.yml's variant."""
+    each_push: bool = True
+    """Whether the Build workflow makes it too, or only Build APK, asked to."""
+
+    @property
+    def release(self) -> bool:
+        """Signed with the release key, and with no other."""
+        return self.keystore == "release"
+
+    def optimized(self) -> Variant:
+        """The same app, as fast as the compiler makes it: CMakePresets.json."""
+        return replace(self, preset=f"{self.preset}-max", suffix=f"{self.suffix}-max",
+                       choice=f"{self.choice}-max", each_push=False)
 
 
 APP = Variant("android", "com.rocha.owl3d", "", "release", "release", "release")
@@ -320,12 +333,12 @@ def sign(run: Run, apk: Path, variant: Variant, machine: Machine) -> tuple[Path,
     signer = sdk_tool("apksigner", machine)
     key = home() / ".android" / f"{variant.keystore}.keystore"
     password = key.with_suffix(".pass")
-    if not key.is_file() or (variant is APP and not password.is_file()):
+    if not key.is_file() or (variant.release and not password.is_file()):
         # The test's comes signed by Gradle, with a key it makes when needed.
         if run.ask([signer, "verify", apk]) is not None:
             shutil.copyfile(apk, signed)
             return signed, True
-        if variant is TEST:
+        if not variant.release:
             raise Stop(f"the test APK came unsigned, and there is no {key}")
         unsigned = folder / f"{name}-unsigned.apk"
         shutil.copyfile(apk, unsigned)
@@ -337,7 +350,7 @@ def sign(run: Run, apk: Path, variant: Variant, machine: Machine) -> tuple[Path,
         run.do([sdk_tool("zipalign", machine), "-P", "16", "-f", "4", apk, aligned],
                "zipalign failed")
         run.do([signer, "sign", "--ks", key, "--ks-key-alias", variant.alias, "--ks-pass",
-                f"file:{password}" if variant is APP else "pass:android",
+                f"file:{password}" if variant.release else "pass:android",
                 "--out", signed, aligned], "the signing failed")
     signed.with_suffix(".apk.idsig").unlink(missing_ok=True)
     run.do([signer, "verify", signed], "the signature doesn't verify")
@@ -367,13 +380,14 @@ def from_cloud(run: Run, variant: Variant, scratch: Path) -> Path:
     if run.ask(["git", "status", "--porcelain", "--untracked-files=no"]):
         run.say("the changes not committed here aren't in the cloud's APK")
     artifact = f"owl3d-{variant.preset}"
+    makers = ("Build", "Build APK") if variant.each_push else ("Build APK",)
     asked = False
     told = ""
     while True:
         waiting = ""
         runs = listed(github(run, f"actions/runs?head_sha={commit}&per_page=30"),
                       "workflow_runs")
-        for one in (one for one in runs if one["name"] in ("Build", "Build APK")):
+        for one in (one for one in runs if one["name"] in makers):
             for made in listed(github(run, f"actions/runs/{one['id']}/artifacts"), "artifacts"):
                 if made["name"] == artifact and not made["expired"]:
                     run.say(f"the cloud's APK: {one['html_url']}")
@@ -456,6 +470,8 @@ def arguments(words: Sequence[str]) -> argparse.Namespace:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("-D", "--debug", action="store_true",
                         help="the test APK, com.rocha.owl3d.debug, beside the app")
+    parser.add_argument("-x", "--max", action="store_true",
+                        help="as fast as the compiler makes it: a slower build, for keeps")
     parser.add_argument("-g", "--cloud", action="store_true",
                         help="the cloud's APK of this commit, built there if it isn't yet")
     parser.add_argument("-n", "--no-install", action="store_true", help="only the APK, in apk/")
@@ -495,6 +511,8 @@ def main(words: Sequence[str]) -> int:
     if wanted.list:
         return show(machine)
     variant = TEST if wanted.debug else APP
+    if wanted.max:
+        variant = variant.optimized()
     began = time.monotonic()
     with open_log(variant) as log, tempfile.TemporaryDirectory() as scratch:
         run = Run(log)
