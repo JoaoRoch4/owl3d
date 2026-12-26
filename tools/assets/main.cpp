@@ -7,6 +7,8 @@
 //   owl3d-assets model <model.gltf> <out/name>   name.owl3, all of it
 //   owl3d-assets material <any.gltf> <out/name> <heights> <relief>
 //                                                its first material's textures
+//   owl3d-assets unpack <file> <out/name>        a .owl3's or .ktx2's, as
+//                                                PNG, or EXR if name.exr
 //   owl3d-assets shaders <folder> <out folder>   the .slang, as OpenGL ES
 //
 // Only textures: owl3d-textures.
@@ -37,6 +39,7 @@ namespace {
 
 using Done = std::expected<void, QString>;
 using Failed = std::unexpected<QString>;
+using owl::image::ExrValues;
 using owl::pbr::Vertex;
 using owl3d::Model;
 
@@ -58,9 +61,12 @@ std::expected<T, QString> told(std::expected<T, std::string> result,
       [&](const std::string& why) { return of + QString::fromStdString(why); });
 }
 
+/** An EXR's numbers are taken as they are, as an 8-bit picture's: Poly Haven's
+ * have the same ones, the colors' too. */
 std::expected<owl::image::Pixels, QString> pictureOf(const QByteArray& file,
                                                      const QString& of) {
-  return told(readPicture(std::as_bytes(std::span(file))), of + ": ");
+  return told(readPicture(std::as_bytes(std::span(file)), ExrValues::kNumbers),
+              of + ": ");
 }
 
 std::uint32_t packed(QVector3D way, int side = 0) {
@@ -99,8 +105,7 @@ QVector3D settle(Mesh& mesh) {
 constexpr float kPane = 0.18F;
 
 /** How opaque each corner is: the see-through picture's alpha there. One with
- * no alpha at all, as Poly Haven's glTFs have (their pictures are JPEG), is of
- * glass. */
+ * no alpha at all, as a JPEG, is of glass. */
 std::expected<std::vector<float>, QString> opacityOf(const Mesh& mesh) {
   std::vector<float> opaque(mesh.corners.size(), 1.0F);
   if (mesh.see_through.empty()) return opaque;
@@ -169,8 +174,14 @@ void fill(Model& model, const Mesh& mesh, std::span<const float> opaque) {
 std::expected<Model::Pictures, QString> picturesOf(
     const Material& material, std::span<const float> open, int side,
     const Relief* relief = nullptr) {
-  const auto color = pictureOf(material.color, "the color");
+  auto color = pictureOf(material.color, "the color");
   if (!color) return Failed(color.error());
+  // How opaque it is went to the corners (opacityOf()).
+  for (int y = 0; y < color->size.height; ++y) {
+    const std::span row(color->row(y),
+                        static_cast<std::size_t>(color->size.width) * 4);
+    for (std::size_t i = 3; i < row.size(); i += 4) row[i] = std::byte{255};
+  }
   const auto normal = pictureOf(material.normal, "the normals");
   if (!normal) return Failed(normal.error());
   auto arm = pictureOf(material.rough_metal, "the roughness");
@@ -214,7 +225,7 @@ std::expected<Model::Pictures, QString> picturesOf(
 std::expected<Relief, QString> reliefOf(const QString& path, float deep) {
   const auto picture =
       told(readFile(path.toStdString()).and_then([](const auto& file) {
-        return readPicture(file);
+        return readPicture(file, ExrValues::kNumbers);
       }),
            path + ": ");
   if (!picture) return Failed(picture.error());
@@ -317,6 +328,29 @@ Done makeShaders(const QStringList& words) {
   return {};
 }
 
+/**
+ * A model's three pictures, or a texture's one, as PNG files, or as EXR ones
+ * with the same numbers if the name to write ends so.
+ */
+Done unpack(const QStringList& words) {
+  const auto file = told(readFile(words[0].toStdString()), words[0] + ": ");
+  if (!file) return Failed(file.error());
+  const bool exr = words[1].endsWith(QLatin1StringView(".exr"));
+  const QString name = exr ? words[1].chopped(4) : words[1];
+  const auto put = [&](const char* what, std::span<const std::byte> ktx2) {
+    const QString path = name + what + (exr ? ".exr" : ".png");
+    return told(exr ? exrOf(ktx2) : pngOf(ktx2), path + ": ")
+        .and_then([&](const std::vector<std::byte>& made) {
+          return told(writeFile(path.toStdString(), made));
+        });
+  };
+  const auto model = owl3d::readModel(*file);
+  if (!model) return put("", *file);
+  return put("_color", model->pictures.color)
+      .and_then([&] { return put("_normal", model->pictures.normal); })
+      .and_then([&] { return put("_arm", model->pictures.arm); });
+}
+
 struct Command {
   const char* name;
   const char* words; /**< What it takes. */
@@ -332,6 +366,10 @@ constexpr std::array kCommands{
             .words = "<any.gltf> <out/name> <heights.png> <relief>",
             .count = 4,
             .make = &makeMaterial},
+    Command{.name = "unpack",
+            .words = "<file.owl3 or .ktx2> <out/name or name.exr>",
+            .count = 2,
+            .make = &unpack},
     Command{.name = "shaders",
             .words = "<folder of .slang> <out folder>",
             .count = 2,

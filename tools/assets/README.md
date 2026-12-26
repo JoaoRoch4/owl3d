@@ -10,14 +10,15 @@ cmake --build build/desktop --target owl3d-assets owl3d-textures
 cd build/desktop/tools/assets
 ```
 
-It needs libjpeg, libpng and, for the shaders, `slangc` on the
-PATH (the Vulkan SDK has it).
+It needs libjpeg, libpng, OpenEXR (`libopenexr-dev`) and, for the shaders,
+`slangc` on the PATH (the Vulkan SDK has it).
 
 | Command | What it makes |
 |---|---|
-| `owl3d-textures <picture>... [-o <folder>]` | Only textures: each `.jpg` or `.png` as a `.ktx2` in ASTC 8x8, with its smaller levels |
+| `owl3d-textures <picture>... [-o <folder>] [--light \| --float]` | Only textures: each `.jpg`, `.png` or `.exr` as a `.ktx2` in ASTC 8x8, with its smaller levels. `--light`: the EXR is colors in linear light. `--float`: the EXR whole, in half floats, for a sky's light (32 times the memory) |
 | `owl3d-assets model <model.gltf> <out/name>` | `name.owl3`: the triangles, the textures and what the confetti lands on, in one file |
 | `owl3d-assets material <any.gltf> <out/name> <heights.png> <relief>` | A material's three textures |
+| `owl3d-assets unpack <file.owl3 or .ktx2> <out/name>` | Its pictures as PNG again, or as EXR if the name ends in `.exr` |
 | `owl3d-assets shaders <folder> <out folder>` | The `.slang` files as OpenGL ES 3.1 |
 
 The app's own, from the repository's root:
@@ -29,6 +30,18 @@ owl3d-assets shaders shaders/slang shaders
 ```
 
 To look at a texture: `owl-ktx2-view` (owl-stl, `tools/ktx2-view`).
+
+## Pictures in EXR
+
+Take them in EXR where there is one (the user, 2026-12-26: "é para usar EXR").
+Poly Haven's JPEGs lose much of the normals: out of the ukulele's, ASTC 8x8 is
+2.6° off on average, and out of the EXR, 1.2°. A glTF can't name an EXR, so the
+tool reads the one of the same name beside each picture: put
+`Ukulele_01_nor_gl_2k.exr` next to `Ukulele_01_nor_gl_2k.jpg`.
+
+Its numbers are taken as they are, the colors' too: Poly Haven's are already in
+the screen's curve, the same as the JPEG's. An EXR may also have what the JPEG
+can't, how see-through the glass is.
 
 ## From Blender
 
@@ -42,8 +55,8 @@ The tool reads a glTF of one mesh, with normals, tangents, UVs and pictures.
 
 A model is put in the middle of the world and made 3.2 units long (the cube is
 2 wide). What its material says is see-through (`alphaMode` `BLEND`) is drawn
-last, and casts no shadow. Poly Haven's glTFs lose the glass's alpha, since their
-pictures are JPEG: such a pane is made 18 % opaque.
+last, and casts no shadow. How opaque it is comes from
+the color's alpha; with a JPEG, which has none, it is made 18 %.
 
 A new material or model also needs a line in `kLooks` (`src/cubeview.cpp`), its
 name in `i18n/owl3d_pt_BR.ts`, and its author in `textures/README.md` or
@@ -56,7 +69,8 @@ also a row of `tests/tst_model.cpp`.
 |---|---|
 | `gltf` | Reads the glTF |
 | `bake` | The ambient occlusion, of a mesh by rays and of a wall by its heights, and the distances the confetti lands by |
-| `pictures` | Reads JPEG and PNG (`owl::image`) and writes KTX2 (`owl::texture`) |
+| `pictures` | Reads JPEG, PNG and EXR (`owl::image`) and writes KTX2 (`owl::texture`), and back |
 | `main.cpp` | `owl3d-assets`; `textures.cpp` is `owl3d-textures` |
 
-`tests/tst_assets.cpp` tests `gltf` and `bake`.
+`tests/tst_assets.cpp` tests `gltf` and `bake`; `tests/tst_exr.cpp`, only with
+`OWL3D_TOOLS`, the EXR and PNG of `owl::image`.

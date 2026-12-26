@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -135,6 +137,17 @@ class TestAssets : public QObject {
     QCOMPARE(mesh->material.color, QByteArray("a picture"));
     QCOMPARE(mesh->material.metal, 0.5F);
     QCOMPARE(mesh->material.rough, 1.0F);
+  }
+
+  // A glTF can't name an EXR, so the one beside its picture is taken.
+  void anExrBesideAPictureIsReadInItsPlace() {
+    OneTriangle file;
+    file.save({0, 1, 2});
+    write(QFileInfo(file.path()).dir().filePath("skin.exr"), "an EXR");
+    const auto mesh = readMesh(file.path());
+    QVERIFY(mesh.has_value());
+    QCOMPARE(mesh->material.color, QByteArray("an EXR"));
+    QCOMPARE(mesh->material.normal, QByteArray("an EXR"));
   }
 
   void aGltfThatWontDoSaysWhy() {

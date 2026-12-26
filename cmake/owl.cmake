@@ -7,7 +7,7 @@
 # Checkouts of your own instead:
 #   -DFETCHCONTENT_SOURCE_DIR_OWLSTL=<owl-stl>
 #   -DFETCHCONTENT_SOURCE_DIR_VKL=<Upper-Level-Vulkan>
-set(OWL_COMMIT "a074501bfcc83d64959ff2871c3c98c4547f06e2")
+set(OWL_COMMIT "d814f3e2f807f009da82d5d21956b3fb3cd4f9d5")
 
 include(FetchContent)
 
@@ -51,6 +51,9 @@ endforeach()
 foreach(format IN ITEMS GIF WEBP AVIF JXL RAW SVG)
     set(OWL_IMAGE_${format} OFF CACHE BOOL "owl-stl: no such picture here" FORCE)
 endforeach()
+# What the pictures come in, where there is one (the user, 2026-12-26: "é para
+# usar EXR"): the machine's OpenEXR.
+set(OWL_IMAGE_EXR ${OWL3D_TOOLS} CACHE BOOL "owl-stl, for the tools" FORCE)
 # owl-stl keeps the commit of its vkl in the cache: without this, a build
 # folder from before would go on with the old one.
 unset(OWL_VKL_COMMIT CACHE)

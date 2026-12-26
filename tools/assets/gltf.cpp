@@ -104,15 +104,22 @@ class Reader {
     return material;
   }
 
-  /** The file of the picture a material's texture is; empty if none. */
+  /**
+   * The file of the picture a material's texture is; empty if none. A glTF
+   * can't name an EXR: one of the same name, beside the picture, is read in
+   * its place.
+   */
   QByteArray picture(const QJsonValue& texture) const {
     if (!texture.isObject()) return {};
     const QJsonValue source =
         root_["textures"][texture["index"].toInt()]["source"];
     const QString name = root_["images"][source.toInt()]["uri"].toString();
-    return name.isEmpty()
-               ? QByteArray()
-               : bytesOf(folder_.filePath(name)).value_or(QByteArray());
+    if (name.isEmpty()) return {};
+    const QFileInfo picture(folder_.filePath(name));
+    const QString exr =
+        picture.dir().filePath(picture.completeBaseName() + ".exr");
+    return bytesOf(QFileInfo::exists(exr) ? exr : picture.filePath())
+        .value_or(QByteArray());
   }
 
  private:

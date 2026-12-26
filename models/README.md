@@ -27,4 +27,5 @@ credited in the app: Settings, Credits.
 
 The user sent the compressor on 2026-12-26 as a `.blend`, and asked for the
 others the same day ("Baixa alguns modelos 3d"): they are Poly Haven's glTFs,
-joined into one mesh in Blender (`../tools/assets/README.md`).
+joined into one mesh in Blender, with their pictures in EXR
+(`../tools/assets/README.md`).
